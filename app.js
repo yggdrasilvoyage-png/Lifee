@@ -130,6 +130,31 @@ function avatarProfil() {
   const ph = DB.data.profil && DB.data.profil.photo, p = DB.data.reglages.prenom;
   return `<a class="pf-avatar" href="#profil" aria-label="Mon profil">${ph ? `<img src="${esc(ph)}" alt="">` : esc((p || '?').charAt(0).toUpperCase())}</a>`;
 }
+/* --- « Aujourd'hui » : petits graphiques remplis par les rubriques (7 derniers jours) --- */
+function apercuJour() {
+  const jours = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - 6 + k); return ymd(d); });
+  const h = jours[6];
+  const serie = (liste, champ) => jours.map(j => DB.liste(liste).filter(x => x.date === j).reduce((s, x) => s + (Number(x[champ]) || 0), 0));
+  const hm = m => m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + 'h' + String(Math.round(m % 60)).padStart(2, '0');
+  const barres = (v, couleur, max = Math.max(...v, 1)) => `<div class="aj-barres" aria-hidden="true">${v.map((y, i) => `<i style="height:${Math.max(6, Math.min(100, y / max * 100))}%${i === 6 ? ';background:' + couleur : ''}"></i>`).join('')}</div>`;
+  const carte = (id, titre, valeur, unite, graphe, photo) => `<a class="aj-carte" href="#${id}">${photo ? `<img src="img/${photo}" alt="">` : ''}<small>${titre}</small><p><b>${valeur}</b> ${unite}</p>${graphe}</a>`;
+  const anneau = (valeur, titre, part, signe) => `<a class="aj-carte" href="#sport"><span class="aj-rond" style="--p:${Math.min(100, part)}"><span aria-hidden="true">${signe}</span></span><p><b>${valeur}</b></p><small>${titre}</small></a>`;
+  const brulees = serie('sport', 'kcal')[6], actif = serie('sport', 'sec')[6] / 60;
+  const mange = serie('repas', 'kcal'), but = Number(DB.data.reglages.objectifKcal) || 2000;
+  const jeu = serie('jeux_temps', 'min'), nuit = serie('sommeil', 'minutes'), butH = Number(DB.data.reglages.objectifSommeil) || 8;
+  const taches = DB.liste('taches').filter(t => t.date === h), faites = taches.filter(t => t.fait).length;
+  const parJour = jours.map(j => DB.liste('taches').filter(t => t.date === j && t.fait).length);
+  // meilleure série en cours, sans jamais afficher le nom d'une habitude
+  const num = d => Math.round(Date.parse(d) / 864e5);
+  const sans = Math.max(0, ...DB.liste('habitudes').map(x => num(h) - Math.max(num(x.debut), ...(x.ecarts || []).map(e => num(e.d) + 1))));
+  return `<h2>Aujourd’hui</h2>
+    <div class="aj-grille">${anneau(fmtN(brulees), 'kcal brûlées', brulees / 3, '🔥')}${anneau(hm(actif), 'activité', actif / 0.3, '🏋️')}</div>
+    <div class="aj-grille">${carte('repas', 'Calories mangées', fmtN(mange[6]), '/ ' + fmtN(but) + ' kcal', barres(mange, '#FFAD33'), 'banniere-repas.jpg')}
+      ${carte('jeux', 'Temps de jeu', hm(jeu[6]), '', barres(jeu, '#151715'), 'banniere-jeux.jpg')}
+      ${carte('sommeil', 'Sommeil', nuit[6] ? hm(nuit[6]) : '—', '/ ' + butH + ' h', barres(nuit, '#8C9BFF', butH * 60)).replace('aj-carte', 'aj-carte aj-large')}
+      ${carte('taches', 'Tâches', faites + '/' + taches.length, 'faites', barres(parJour, '#151715'))}
+      ${carte('habitudes', 'Habitudes', sans, 'jour' + (sans > 1 ? 's' : '') + ' de suite', '')}</div>`;
+}
 registerModule({
   id: 'accueil', titre: 'Accueil', ordre: 0,
   afficher(el) {
@@ -149,11 +174,10 @@ registerModule({
       : "<p>Aucune opération pour l'instant.</p>";
     el.innerHTML = `
       <div class="ac-haut">
-        <div class="ac-moi">${avatarProfil()}<div><small>Bienvenue</small><strong>${prenom ? esc(prenom) : 'Ma vie 2027'}</strong></div></div>
+        ${avatarProfil()}
+        <img class="ac-logo" src="img/logo.png" alt="Lifee">
         <a class="ac-btn" href="#reglages" aria-label="${alerte ? 'Sauvegarde conseillée' : 'Sauvegarde et réglages'}">${SVG('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', 22)}${alerte ? '<i></i>' : ''}</a>
       </div>
-      <p class="ac-lib">Solde du mois</p>
-      <p class="ac-solde ${solde < 0 ? 'neg' : ''}">${solde < 0 ? '−' : ''}${fmtN(Math.abs(solde))} <small>${dev}</small></p>
       <section class="ac-resume">
         <header><h2>Résumé</h2><span class="ac-pastille">Ce mois</span></header>
         <svg class="jauge" viewBox="0 0 220 128" role="img" aria-label="Dépenses : ${Math.round(part * 100)} % des revenus du mois">
@@ -165,6 +189,7 @@ registerModule({
         <div class="ac-duo"><div>Revenus <strong class="pos">+ ${fmtN(rev)}</strong></div><div>Reste <strong class="${solde < 0 ? 'neg' : 'pos'}">${solde < 0 ? '−' : '+'} ${fmtN(Math.abs(solde))}</strong></div></div>
       </section>
       <div class="ac-raccourcis">${[['finances', 'Finances'], ['sommeil', 'Sommeil'], ['sport', 'Sport'], ['repas', 'Repas']].map(([id, t]) => `<a href="#${id}"><span>${icone(id)}</span>${t}</a>`).join('')}</div>
+      ${apercuJour()}
       ${typeof tachesAccueil === 'function' ? tachesAccueil() : ''}
       <h2>Dernières opérations</h2>${lignes}
       <a class="tuile large ${alerte ? 'alerte' : ''}" href="#reglages" style="margin-top:12px">

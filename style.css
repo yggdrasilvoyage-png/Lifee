@@ -176,3 +176,16 @@ body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
 #vue[data-page="sport"],#vue[data-page="seance"]{--voile:linear-gradient(rgba(10,12,14,.45),rgba(10,12,14,.05) 60%)}
 #vue[data-page="sport"] :is(.retour,h1),#vue[data-page="seance"] :is(.retour,h1){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 #vue:is([data-page="sport"],[data-page="seance"]) .sp h1{margin-bottom:74px}
+
+/* ---- Accueil : logo et « Aujourd'hui » ---- */
+.ac-haut{position:relative}
+.ac-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px}
+.aj-grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.aj-carte{display:block;min-width:0;background:#fff;color:#151715;text-decoration:none;border-radius:22px;padding:12px;overflow:hidden}
+.aj-carte img{display:block;width:calc(100% + 24px);max-width:none;height:74px;object-fit:cover;margin:-12px -12px 10px}
+.aj-carte small{display:block;color:#6E736B;font-size:.75rem}
+.aj-carte p{margin:4px 0 8px;font-size:.75rem}.aj-carte b{font-size:1.25rem}
+.aj-large{grid-column:1/-1}
+.aj-rond{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:conic-gradient(#AEF20A calc(var(--p)*1%),#ECEEE8 0);position:relative;font-size:1.2rem}
+.aj-rond::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}.aj-rond span{position:relative}
+.aj-barres{display:flex;align-items:flex-end;gap:5px;height:52px}.aj-barres i{flex:1;border-radius:4px;background:#E3E6DE}
