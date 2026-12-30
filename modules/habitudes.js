@@ -2,7 +2,7 @@
 (function () {
   let ouvert = null, forme = '', chrono = null;
   const st = document.createElement('style');
-  st.textContent = '.hb-rond{width:160px;height:160px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center}.hb-rond div{width:132px;height:132px;border-radius:50%;background:var(--carte);display:grid;place-content:center;text-align:center}.hb-rond b{font-size:2.6rem;line-height:1}.hb-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.hb-2>*{margin:0}.hb-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}.hb-cal i{font-style:normal;text-align:center;font-size:.75rem;padding:4px 0;border-radius:6px;background:var(--accent-clair)}.hb-cal .ok{background:var(--accent);color:#141414}.hb-cal .ko{background:var(--alerte);color:#fff}';
+  st.textContent = '.hb-rond{width:160px;height:160px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center}.hb-rond div{width:132px;height:132px;border-radius:50%;background:var(--carte);display:grid;place-content:center;text-align:center}.hb-rond b{font-size:2.6rem;line-height:1}.hb-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.hb-2>*{margin:0}.hb-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}.hb-cal i{font-style:normal;text-align:center;font-size:.75rem;padding:4px 0;border-radius:6px;background:var(--accent-clair)}.hb-cal .ok{background:var(--accent);color:#AEF20A}.hb-cal .ko{background:var(--alerte);color:#fff}';
   document.head.appendChild(st);
   const jour = s => Math.round(Date.parse(s) / 864e5);
   const date = n => new Date(n * 864e5).toISOString().slice(0, 10);
@@ -44,6 +44,8 @@
       <div class="carte"><strong>Ce mois-ci</strong><div class="hb-cal">${cal}</div></div>
       <div class="carte"><p>Déclencheur le plus fréquent</p><strong>${esc(frequent(h) || 'Pas encore de donnée')}</strong></div>
       <button class="btn" data-a="souffle">J’ai une envie : respirer 2 minutes</button><div class="carte" id="hb-souffle" hidden style="text-align:center;margin-top:10px"></div>
+      ${forme === 'modif' ? `<div class="carte">${champ('hb-nom', 'Nom', `maxlength="60" value="${esc(h.nom)}"`)}${champ('hb-obj', 'Objectif (jours)', `type="number" min="1" value="${esc(h.objectif)}"`)}${champ('hb-cout', 'Coût par jour (facultatif)', `type="number" min="0" value="${esc(h.cout || '')}"`)}<button class="btn" data-a="garder">Enregistrer les changements</button></div>` : ''}
+      <button class="btn second" data-a="modif">Modifier les informations</button>
       <button class="sup" data-a="supprimer">Supprimer cette habitude</button>`;
   }
   function rendre(el) {
@@ -62,6 +64,12 @@
       if (!v('hb-nom')) return message('Écris un nom.');
       liste().push({ id: Date.now(), n: Math.max(0, ...liste().map(x => x.n)) + 1, nom: v('hb-nom'), objectif: +v('hb-obj') || 10, cout: +v('hb-cout') || 0, debut: aujourdhui(), ecarts: [], resiste: [] });
       forme = '';
+    }
+    if (a === 'modif') forme = forme === 'modif' ? '' : 'modif';
+    if (a === 'garder') {
+      if (!v('hb-nom')) return message('Écris un nom.');
+      Object.assign(h, { nom: v('hb-nom'), objectif: +v('hb-obj') || h.objectif, cout: +v('hb-cout') || 0 });
+      forme = ''; message('Habitude modifiée');
     }
     if (a === 'resiste') { h.resiste.push(aujourdhui()); message('Bravo, envie surmontée.'); }
     if (a === 'noter') { h.ecarts.push({ d: aujourdhui(), quand: v('hb-quand'), raison: v('hb-raison') }); forme = ''; message('Noté. Tu repars dès maintenant.'); }

@@ -92,7 +92,7 @@ function photo(id) {
     : `<i class="sp-img" style="background-image:url(img/ex/${Math.floor(i / 64)}.webp);background-size:800%;background-position:${i % 8 / 7 * 100}% ${Math.floor(i % 64 / 8) / 7 * 100}%"></i>`;
 }
 const chrono = ms => { const t = Math.floor(ms / 1000); return (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-const toutes = () => [...DB.liste('seances'), ...SEANCES.map((s, i) => ({ id: 'base' + i, nom: s.nom, ex: s.ex.map(e => e[0]), base: true }))];
+const toutes = () => [...DB.liste('seances'), ...SEANCES.map((s, i) => ({ id: 'base' + i, nom: s.nom, ex: s.ex.map(e => e[0]), base: true })).filter(s => !DB.liste('seancesMasquees').includes(s.id))];
 function resultats() {
   const q = cherche.toLowerCase();
   const l = EXOS.filter(e => (!zone || e[2] === zone) && (!matos || (matos === 'aucun' ? !e[3] : matos === 'autre' ? e[3] && !(e[3] in MATOS) : e[3] === matos)) && e[1].toLowerCase().includes(q));
@@ -134,7 +134,8 @@ function seance() {
     <button class="sp-go sp-blanc" data-exist>Utiliser une séance existante</button>
     ${mode === 'liste' ? toutes().map(s => `<section class="sp-bloc"><div class="sp-tete"><h2>${esc(s.nom)}</h2><small>${s.ex.length} exercices</small></div>
       ${s.ex.map(id => `<div class="sp-ligne">${photo(id)}<span>${esc(nomEx(id))}</span></div>`).join('')}
-      <button class="sp-go" data-lancer="${s.id}">Lancer</button><button data-modif="${s.id}">${s.base ? 'Copier et modifier' : 'Modifier'}</button>${s.base ? '' : `<button data-jeter="${s.id}">Supprimer</button>`}</section>`).join('') : ''}
+      <button class="sp-go" data-lancer="${s.id}">Lancer</button><button data-modif="${s.id}">Modifier</button><button data-jeter="${s.id}">Supprimer</button></section>`).join('') : ''}
+    ${mode === 'liste' && DB.liste('seancesMasquees').length ? '<button class="sp-go sp-blanc" data-remettre>Remettre les séances de départ</button>' : ''}
     ${cardio()}`;
 }
 function dessiner(el) {
@@ -156,10 +157,12 @@ function clic(el, b) {
     if (!brouillon.ex.length) return message('Ajoute au moins un exercice');
     const s = { id: brouillon.id || String(Date.now()), nom: brouillon.nom.trim() || 'Ma séance', ex: brouillon.ex }, l = DB.liste('seances'), i = l.findIndex(x => x.id === s.id);
     if (i < 0) l.unshift(s); else l[i] = s;
+    if (brouillon.remplace) DB.liste('seancesMasquees').push(brouillon.remplace); // la séance modifiée remplace celle de départ
     brouillon = null; mode = 'liste'; garde();
   }
-  else if (d.modif) { const s = toutes().find(x => x.id === d.modif); brouillon = { id: s.base ? null : s.id, nom: s.nom, ex: [...s.ex] }; }
-  else if (d.jeter) { if (!confirm('Supprimer cette séance ?')) return; DB.data.seances = DB.liste('seances').filter(x => x.id !== d.jeter); garde(); }
+  else if (d.modif) { const s = toutes().find(x => x.id === d.modif); brouillon = { id: s.base ? null : s.id, remplace: s.base ? s.id : null, nom: s.nom, ex: [...s.ex] }; }
+  else if (d.jeter) { if (!confirm('Supprimer cette séance ?')) return; if (d.jeter.startsWith('base')) DB.liste('seancesMasquees').push(d.jeter); else DB.data.seances = DB.liste('seances').filter(x => x.id !== d.jeter); garde(); }
+  else if ('remettre' in d) { DB.data.seancesMasquees = []; garde(); }
   else if (d.lancer) { const s = toutes().find(x => x.id === d.lancer); DB.data.enCours = { nom: s.nom, debut: Date.now(), ouvert: 0, ex: s.ex.map(id => ({ id, fini: false, series: [1, 2, 3].map(() => ({ ok: false, reps: '' })) })) }; garde(); }
   else if (d.ouvrir) { c.ouvert = +d.ouvrir; garde(); }
   else if ('plus' in d) { c.ex[c.ouvert].series.push({ ok: false, reps: '' }); garde(); }

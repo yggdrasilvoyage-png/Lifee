@@ -1,7 +1,7 @@
 /* Rubrique Jeux vidéo. Données : DB.liste('jeux') = {id, nom, info, support, photo} ; DB.liste('jeux_temps') = {id, jeu, date, min}. */
 (function () {
   const SUPPORTS = ['PS5', 'PS4', 'PC', 'Switch', 'Xbox', 'Téléphone', 'Autre'];
-  let mode = 'jour', forme = '', photo = '', ouvert = null;
+  let mode = 'jour', forme = '', photo = '', ouvert = null, modif = null;
   const st = document.createElement('style');
   st.textContent = `.jx-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .jx-stats div{background:#151715;color:#fff;border-radius:22px;padding:12px 4px;text-align:center}.jx-stats small{display:block;color:#C9CCC5;font-size:.75rem}.jx-stats b{font-size:1.35rem;color:#AEF20A}
@@ -43,13 +43,13 @@
     img.src = url;
   }
 
-  const formeJeu = () => `<div class="carte"><h2 style="margin-top:0">Nouveau jeu</h2>
+  const formeJeu = () => { const j = jeux().find(x => x.id === modif) || {}; return `<div class="carte" id="jx-forme"><h2 style="margin-top:0">${j.id ? 'Modifier le jeu' : 'Nouveau jeu'}</h2>
     <label for="jx-photo">Photo du jeu</label><input id="jx-photo" type="file" accept="image/*">
     <img id="jx-apercu" class="jx-grande" alt="" ${photo ? `src="${photo}"` : 'hidden'}>
-    <label for="jx-nom">Nom</label><input id="jx-nom" autocomplete="off" maxlength="60">
-    <label for="jx-info">Informations</label><textarea id="jx-info" rows="3" maxlength="500"></textarea>
-    <label for="jx-sup">Support</label><select id="jx-sup">${SUPPORTS.map(s => `<option>${s}</option>`).join('')}</select>
-    <button class="btn" id="jx-ok">Enregistrer le jeu</button></div>`;
+    <label for="jx-nom">Nom</label><input id="jx-nom" autocomplete="off" maxlength="60" value="${esc(j.nom || '')}">
+    <label for="jx-info">Informations</label><textarea id="jx-info" rows="3" maxlength="500">${esc(j.info || '')}</textarea>
+    <label for="jx-sup">Support</label><select id="jx-sup">${SUPPORTS.map(s => `<option ${s === j.support ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <button class="btn" id="jx-ok">${j.id ? 'Enregistrer les changements' : 'Enregistrer le jeu'}</button></div>`; };
   const formeTemps = () => `<div class="carte"><h2 style="margin-top:0">Temps joué</h2>
     <label for="jx-jeu">Jeu</label><select id="jx-jeu">${jeux().map(j => `<option value="${j.id}" ${j.id === ouvert ? 'selected' : ''}>${esc(j.nom)}</option>`).join('')}</select>
     <label for="jx-h">Heures</label><input id="jx-h" type="number" inputmode="numeric" min="0" max="24" value="1">
@@ -69,6 +69,7 @@
       ${classes.map(j => `<button class="jx-jeu" data-jeu="${j.id}" aria-expanded="${ouvert === j.id}">${image(j)}<span class="jx-txt"><strong>${esc(j.nom)}</strong><small>${esc(j.support)}</small></span><strong>${duree(total(j.id))}</strong></button>
         ${ouvert === j.id ? `<div class="carte">${j.photo ? `<img class="jx-grande" src="${esc(j.photo)}" alt="">` : ''}<p style="white-space:pre-line">${esc(j.info || 'Aucune information.')}</p>
           ${temps().filter(t => t.jeu === j.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(t => `<div class="ligne"><span>${t.date.slice(8)}/${t.date.slice(5, 7)} · ${duree(t.min)}</span><button class="sup" data-suptemps="${t.id}">Retirer</button></div>`).join('')}
+          <button class="btn second" data-modjeu="${j.id}">Modifier le jeu ou sa photo</button>
           <button class="sup" data-supjeu="${j.id}">Supprimer ce jeu</button></div>` : ''}`).join('')}</div>`;
     const tous = (s, f) => el.querySelectorAll(s).forEach(b => b.onclick = () => f(b.dataset));
     tous('[data-mode]', d => { mode = d.mode; afficher(el); });
@@ -76,8 +77,9 @@
     tous('[data-forme]', d => {
       if (d.forme === 'temps' && !jeux().length) { message("Ajoute d'abord un jeu."); forme = 'jeu'; }
       else forme = forme === d.forme ? '' : d.forme;
-      photo = ''; afficher(el);
+      modif = null; photo = ''; afficher(el);
     });
+    tous('[data-modjeu]', d => { modif = +d.modjeu; forme = 'jeu'; photo = jeux().find(j => j.id === modif).photo; afficher(el); el.querySelector('#jx-forme').scrollIntoView(); });
     tous('[data-suptemps]', d => { if (!confirm('Retirer ce temps ?')) return; DB.data.jeux_temps = temps().filter(t => t.id !== +d.suptemps); DB.enregistrer(); afficher(el); });
     tous('[data-supjeu]', d => { if (!confirm('Supprimer ce jeu et tout son temps ?')) return;
       DB.data.jeux = jeux().filter(j => j.id !== +d.supjeu); DB.data.jeux_temps = temps().filter(t => t.jeu !== +d.supjeu); ouvert = null; DB.enregistrer(); afficher(el); });
@@ -88,9 +90,10 @@
       q('#jx-ok').onclick = () => {
         const nom = q('#jx-nom').value.trim();
         if (!nom) return message('Écris le nom du jeu.');
-        jeux().push({ id: Date.now(), nom, info: q('#jx-info').value.trim(), support: q('#jx-sup').value, photo });
-        if (!DB.enregistrer()) return void jeux().pop();
-        forme = ''; photo = ''; afficher(el); message('Jeu ajouté');
+        const avant = DB.data.jeux, saisi = { nom, info: q('#jx-info').value.trim(), support: q('#jx-sup').value, photo };
+        DB.data.jeux = modif ? avant.map(j => j.id === modif ? { ...j, ...saisi } : j) : [...avant, { id: Date.now(), ...saisi }];
+        if (!DB.enregistrer()) return void (DB.data.jeux = avant);
+        message(modif ? 'Jeu modifié' : 'Jeu ajouté'); forme = ''; photo = ''; modif = null; afficher(el);
       };
     }
     if (forme === 'temps') q('#jx-ok').onclick = () => {
