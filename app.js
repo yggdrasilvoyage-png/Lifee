@@ -137,29 +137,35 @@ registerModule({
     const somme = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.montant, 0);
     const duMois = ops.filter(t => t.date.startsWith(mois));
     const rev = somme(duMois, 'revenu'), dep = somme(duMois, 'depense'), solde = rev - dep;
-    const sept = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - 6 + k); const j = ymd(d);
-      return ops.filter(t => t.type === 'depense' && t.date === j).reduce((s, t) => s + t.montant, 0); });
-    const pleins = rev > 0 ? Math.round(Math.min(1, dep / rev) * 5) : 0;
-    const points = [0, 1, 2, 3, 4].map(k => `<i class="${k < pleins ? 'on' : ''}"></i>`).join('');
-    const autre = id => { const n = DB.liste(id).length; return n ? [n, 'entrées'] : ['—', 'bientôt']; };
-    const [sn, su] = autre('sommeil'), [pn, pu] = autre('sport'), [rn, ru] = autre('repas');
+    const part = rev > 0 ? Math.min(1, dep / rev) : (dep > 0 ? 1 : 0);
     const j = joursDepuisSauvegarde(), alerte = j === null || j >= 7;
+    const bx = (110 - 90 * Math.cos(Math.PI * part)).toFixed(1), by = (110 - 90 * Math.sin(Math.PI * part)).toFixed(1);
+    const arc = part > 0 ? `<path d="M20 110A90 90 0 0 1 ${bx} ${by}" fill="none" stroke="url(#jg)" stroke-width="16" stroke-linecap="round"/>` : '';
+    const dernieres = [...ops].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 3);
+    const lignes = dernieres.length ? dernieres.map(t => `<div class="ac-op"><span class="rond">${icone('finances')}</span>
+      <div><strong>${esc(t.note || t.categorie)}</strong><small>${esc(t.date.slice(8, 10) + '/' + t.date.slice(5, 7))} · ${esc(t.categorie)}</small></div>
+      <strong class="${t.type === 'revenu' ? 'pos' : 'neg'}">${t.type === 'revenu' ? '+' : '−'} ${fmtN(t.montant)} ${dev}</strong></div>`).join('')
+      : "<p>Aucune opération pour l'instant.</p>";
     el.innerHTML = `
-      <div class="pf-entete"><div><h1>${prenom ? 'Salut ' + esc(prenom) : 'Ma vie 2027'}</h1>
-      <p class="date">${esc(dateLongue(new Date()))}</p></div>${avatarProfil()}</div>
-      <a class="hero" href="#finances">
-        <div class="tete"><span class="rond">${icone('finances')}</span><span class="fl">${FLECHE}</span></div>
-        <p class="lib">Solde du mois</p>
-        <div class="bas"><strong class="${solde < 0 ? 'neg-h' : ''}">${solde < 0 ? '−' : ''}${fmtN(Math.abs(solde))}<small> ${dev}</small></strong><span class="points">${points}</span></div>
-        <p class="det">Revenus ${fmtN(rev)} · Dépenses ${fmtN(dep)}</p>
-      </a>
-      <div class="grille">
-        ${tuile('finances', 'Dépenses du mois', fmtN(dep), dev, courbe(sept))}
-        ${tuile('sommeil', 'Sommeil', sn, su, '')}
-        ${tuile('sport', 'Sport', pn, pu, '')}
-        ${tuile('repas', 'Repas', rn, ru, '')}
+      <div class="ac-haut">
+        <div class="ac-moi">${avatarProfil()}<div><small>Bienvenue</small><strong>${prenom ? esc(prenom) : 'Ma vie 2027'}</strong></div></div>
+        <a class="ac-btn" href="#reglages" aria-label="${alerte ? 'Sauvegarde conseillée' : 'Sauvegarde et réglages'}">${SVG('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', 22)}${alerte ? '<i></i>' : ''}</a>
       </div>
-      <a class="tuile large ${alerte ? 'alerte' : ''}" href="#reglages">
+      <p class="ac-lib">Solde du mois</p>
+      <p class="ac-solde ${solde < 0 ? 'neg' : ''}">${solde < 0 ? '−' : ''}${fmtN(Math.abs(solde))} <small>${dev}</small></p>
+      <section class="ac-resume">
+        <header><h2>Résumé</h2><span class="ac-pastille">Ce mois</span></header>
+        <svg class="jauge" viewBox="0 0 220 128" role="img" aria-label="Dépenses : ${Math.round(part * 100)} % des revenus du mois">
+          <defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1FA79A"/><stop offset="1" stop-color="#F2C9A0"/></linearGradient></defs>
+          <path d="M20 110A90 90 0 0 1 200 110" fill="none" stroke="#E9E4DF" stroke-width="16" stroke-linecap="round"/>${arc}
+          <text x="110" y="82" text-anchor="middle" fill="#6B7080" font-size="12">Dépenses</text>
+          <text x="110" y="108" text-anchor="middle" fill="#16213E" font-size="22" font-weight="600">${fmtN(dep)} ${dev}</text>
+        </svg>
+        <div class="ac-duo"><div>Revenus <strong class="pos">+ ${fmtN(rev)}</strong></div><div>Reste <strong class="${solde < 0 ? 'neg' : 'pos'}">${solde < 0 ? '−' : '+'} ${fmtN(Math.abs(solde))}</strong></div></div>
+      </section>
+      <div class="ac-raccourcis">${[['finances', 'Finances'], ['sommeil', 'Sommeil'], ['sport', 'Sport'], ['repas', 'Repas']].map(([id, t]) => `<a href="#${id}"><span>${icone(id)}</span>${t}</a>`).join('')}</div>
+      <h2>Dernières opérations</h2>${lignes}
+      <a class="tuile large ${alerte ? 'alerte' : ''}" href="#reglages" style="margin-top:12px">
         <span class="rond">${SVG('<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>')}</span>
         <div class="txt"><strong>${alerte ? 'Pense à sauvegarder' : 'Sauvegarde à jour'}</strong>
           <small>${j === null ? "Aucune sauvegarde pour l'instant" : 'Dernière : il y a ' + j + ' jour' + (j > 1 ? 's' : '')}</small></div>
@@ -168,27 +174,11 @@ registerModule({
   }
 });
 
-/* --- Module Réglages --- */
+/* --- Module Réglages : le profil, avec les petits réglages tout en bas (voir modules/profil.js) --- */
 registerModule({
   id: 'reglages', titre: 'Réglages', ordre: 99,
   afficher(el) {
-    const r = DB.data.reglages;
-    el.innerHTML = `
-      <h1>Réglages</h1>
-      <h2>Mon profil</h2>
-      <a class="btn second" href="#profil">Voir et modifier mon profil complet</a>
-      <label for="r-prenom">Prénom</label><input id="r-prenom" value="${esc(r.prenom)}" autocomplete="off">
-      <label for="r-poids">Poids (kg), pour estimer les calories</label><input id="r-poids" type="number" inputmode="decimal" value="${esc(r.poids)}">
-      <label for="r-devise">Devise</label><input id="r-devise" value="${esc(r.devise)}" maxlength="6">
-      <h2>Sauvegarde</h2>
-      <p>Tes données sont uniquement dans ce téléphone. Télécharge une sauvegarde régulièrement, et garde-la ailleurs (Drive, ordinateur).</p>
-      <button class="btn" id="b-exp">Télécharger une sauvegarde</button>
-      <button class="btn second" id="b-imp">Restaurer une sauvegarde</button>
-      <input type="file" id="f-imp" accept="application/json,.json" hidden>`;
-    const lier = (id, cle) => el.querySelector(id).addEventListener('change', e => { r[cle] = e.target.value.trim(); DB.enregistrer(); message('Enregistré'); });
-    lier('#r-prenom', 'prenom'); lier('#r-poids', 'poids'); lier('#r-devise', 'devise');
-    el.querySelector('#b-exp').onclick = exporter;
-    el.querySelector('#b-imp').onclick = () => el.querySelector('#f-imp').click();
-    el.querySelector('#f-imp').onchange = e => e.target.files[0] && importer(e.target.files[0]);
+    if (typeof afficherProfil === 'function') afficherProfil(el, true);
+    else el.innerHTML = ecranVide('Réglages', 'Le fichier modules/profil.js est manquant.');
   }
 });

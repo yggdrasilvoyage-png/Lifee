@@ -1,5 +1,5 @@
 /* Change VERSION à chaque mise à jour du code, sinon le téléphone garde l'ancienne version. */
-const VERSION = 'vie2027-v14';
+const VERSION = 'vie2027-v15';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'modules/finances.js', 'modules/sommeil.js', 'modules/sport.js', 'data/exercices.js', 'img/ex/0.webp', 'img/ex/1.webp', 'img/ex/2.webp', 'img/ex/3.webp', 'img/ex/4.webp', 'img/ex/5.webp', 'img/ex/6.webp', 'img/ex/7.webp', 'img/ex/8.webp', 'img/ex/9.webp', 'img/ex/10.webp', 'img/ex/11.webp',  'modules/repas.js', 'modules/bienetre.js', 'modules/personnel.js', 'modules/profil.js',
   'img/sport/chat.png','img/sport/fente-g.png','img/sport/fente-d.png','img/sport/aiguille.png','img/sport/enfant.png','img/sport/curl.png','img/sport/presse.png','img/sport/rowing.png','img/sport/roulis.png','img/sport/squat.png','img/sport/pont.png','img/sport/planche.png','img/sport/fentes.png'];
