@@ -158,3 +158,16 @@ body:has(.sm) .retour{color:#AEF20A!important}
 html body .sm p{color:#B8B8B4}
 body:has(.sm) .sm-jours button,body:has(.sm) .sm-mini{border:0}
 body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
+
+/* ---- Bannières photo en haut des onglets ---- */
+#vue{position:relative;isolation:isolate}
+#vue[data-page="taches"]{--ban:url(img/banniere-taches.jpg);--h:176px}
+#vue[data-page="repas"]{--ban:url(img/banniere-repas.jpg);--h:176px}
+#vue[data-page="habitude"]{--ban:url(img/banniere-habitude.jpg);--h:184px}
+#vue[data-page="jeux"]{--ban:url(img/banniere-jeux.jpg);--h:184px}
+#vue[data-page]::before{content:'';position:absolute;z-index:-1;top:0;left:0;right:0;height:var(--h,0);background:var(--voile,none),var(--ban,none) center/cover}
+/* photos claires : voile blanc et texte noir ; photos sombres : voile noir et texte blanc */
+#vue[data-page="taches"],#vue[data-page="repas"]{--voile:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.25))}
+#vue[data-page="habitude"],#vue[data-page="jeux"]{--voile:linear-gradient(rgba(10,12,14,.55),rgba(10,12,14,.25))}
+#vue[data-page="taches"] :is(.retour,h1,.date),#vue[data-page="repas"] :is(.retour,h1,.date){color:#151715;text-shadow:0 0 8px #fff,0 0 3px #fff}
+#vue[data-page="habitude"] :is(.retour,h1,.date),#vue[data-page="jeux"] :is(.retour,h1,.date){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}

@@ -56,6 +56,7 @@ function naviguer() {
   const m = modules.find(x => x.id === id) || modules.find(x => x.id === 'accueil');
   const vue = document.getElementById('vue');
   vue.innerHTML = '';
+  vue.dataset.page = m.id;                      // sert aux bannières photo (style.css)
   m.afficher(vue);
   const parent = m.parent && modules.find(x => x.id === m.parent);
   if (parent && !m.sansRetour) vue.insertAdjacentHTML('afterbegin', `<a class="retour" href="#${parent.id}">← ${esc(parent.titre)}</a>`);
