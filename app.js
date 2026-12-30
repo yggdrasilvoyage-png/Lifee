@@ -124,6 +124,11 @@ function tuile(id, titre, valeur, unite, bas) {
   return `<a class="tuile" href="#${id}"><div class="tete"><span class="rond">${icone(id)}</span><span class="t">${esc(titre)}</span>${CHEVRON}</div>
     <div class="bas"><div><strong>${valeur}</strong> <small>${unite}</small></div>${bas}</div></a>`;
 }
+/* --- Pastille de profil en haut de l'accueil (photo, sinon initiale) --- */
+function avatarProfil() {
+  const ph = DB.data.profil && DB.data.profil.photo, p = DB.data.reglages.prenom;
+  return `<a class="pf-avatar" href="#profil" aria-label="Mon profil">${ph ? `<img src="${esc(ph)}" alt="">` : esc((p || '?').charAt(0).toUpperCase())}</a>`;
+}
 registerModule({
   id: 'accueil', titre: 'Accueil', ordre: 0,
   afficher(el) {
@@ -140,8 +145,8 @@ registerModule({
     const [sn, su] = autre('sommeil'), [pn, pu] = autre('sport'), [rn, ru] = autre('repas');
     const j = joursDepuisSauvegarde(), alerte = j === null || j >= 7;
     el.innerHTML = `
-      <h1>${prenom ? 'Salut ' + esc(prenom) : 'Ma vie 2027'}</h1>
-      <p class="date">${esc(dateLongue(new Date()))}</p>
+      <div class="pf-entete"><div><h1>${prenom ? 'Salut ' + esc(prenom) : 'Ma vie 2027'}</h1>
+      <p class="date">${esc(dateLongue(new Date()))}</p></div>${avatarProfil()}</div>
       <a class="hero" href="#finances">
         <div class="tete"><span class="rond">${icone('finances')}</span><span class="fl">${FLECHE}</span></div>
         <p class="lib">Solde du mois</p>
@@ -171,6 +176,7 @@ registerModule({
     el.innerHTML = `
       <h1>Réglages</h1>
       <h2>Mon profil</h2>
+      <a class="btn second" href="#profil">Voir et modifier mon profil complet</a>
       <label for="r-prenom">Prénom</label><input id="r-prenom" value="${esc(r.prenom)}" autocomplete="off">
       <label for="r-poids">Poids (kg), pour estimer les calories</label><input id="r-poids" type="number" inputmode="decimal" value="${esc(r.poids)}">
       <label for="r-devise">Devise</label><input id="r-devise" value="${esc(r.devise)}" maxlength="6">
