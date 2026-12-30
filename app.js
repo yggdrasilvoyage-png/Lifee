@@ -42,6 +42,11 @@ const ICONES = {
   sommeil: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   sport: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
   repas: '<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M9 3v6"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  bienetre: '<path d="M12 20c-5 0-8-3.5-8-8 5 0 8 3 8 8zm0 0c0-6 3-9 8-9 0 5-3 9-8 9z"/><path d="M12 20v-5"/>',
+  personnel: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+  priere: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M5 19h14"/>',
+  jeux: '<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4M15.5 12.5h.01M18 14.5h.01"/>',
+  habitude: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/>',
   reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const icone = id => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[id] || '<circle cx="12" cy="12" r="6"/>'}</svg>`;
@@ -52,15 +57,18 @@ function naviguer() {
   const vue = document.getElementById('vue');
   vue.innerHTML = '';
   m.afficher(vue);
-  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === m.id));
-  if (m.id) document.querySelector('#nav a[data-id="' + m.id + '"]')?.setAttribute('aria-current', 'page');
+  const parent = m.parent && modules.find(x => x.id === m.parent);
+  if (parent) vue.insertAdjacentHTML('afterbegin', `<a class="retour" href="#${parent.id}">← ${esc(parent.titre)}</a>`);
+  const actif = m.parent || m.id;
+  document.querySelectorAll('#nav a').forEach(a => a.removeAttribute('aria-current'));
+  document.querySelector('#nav a[data-id="' + actif + '"]')?.setAttribute('aria-current', 'page');
   window.scrollTo(0, 0);
 }
 
 function démarrer() {
   DB.charger();
   modules.sort((a, b) => a.ordre - b.ordre);
-  document.getElementById('nav').innerHTML = modules.map(m => `<a href="#${m.id}" data-id="${m.id}"><span class="ico">${icone(m.id)}</span><span>${esc(m.titre)}</span></a>`).join('');
+  document.getElementById('nav').innerHTML = modules.filter(m => !m.parent).map(m => `<a href="#${m.id}" data-id="${m.id}"><span class="ico">${icone(m.id)}</span><span>${esc(m.titre)}</span></a>`).join('');
   window.addEventListener('hashchange', naviguer);
   naviguer();
   navigator.storage?.persist?.();               // demande au téléphone de ne pas effacer les données
@@ -94,6 +102,12 @@ function importer(fichier) {
 function joursDepuisSauvegarde() {
   const s = DB.data.derniereSauvegarde;
   return s ? Math.floor((Date.now() - new Date(s)) / 86400000) : null;
+}
+
+/* --- Page-carrefour d'une rubrique : liste de sous-rubriques ({id, titre, sous}) --- */
+function hub(el, titre, intro, items) {
+  el.innerHTML = `<h1>${esc(titre)}</h1><p class="date">${esc(intro)}</p>` + items.map(i =>
+    `<a class="tuile large" href="#${i.id}"><span class="rond">${icone(i.id)}</span><div class="txt"><strong>${esc(i.titre)}</strong><small>${esc(i.sous)}</small></div>${CHEVRON}</a>`).join('');
 }
 
 /* --- Module Accueil : tableau de bord --- */
