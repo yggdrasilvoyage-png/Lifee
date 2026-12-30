@@ -1,7 +1,8 @@
 /* Change VERSION à chaque mise à jour du code, sinon le téléphone garde l'ancienne version. */
-const VERSION = 'vie2027-v7';
+const VERSION = 'vie2027-v9';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
-  'modules/finances.js', 'modules/sommeil.js', 'modules/sport.js', 'modules/repas.js', 'modules/bienetre.js', 'modules/personnel.js'];
+  'modules/finances.js', 'modules/sommeil.js', 'modules/sport.js', 'modules/repas.js', 'modules/bienetre.js', 'modules/personnel.js',
+  'img/sport/chat.png','img/sport/fente-g.png','img/sport/fente-d.png','img/sport/aiguille.png','img/sport/enfant.png','img/sport/curl.png','img/sport/presse.png','img/sport/rowing.png','img/sport/roulis.png','img/sport/squat.png','img/sport/pont.png','img/sport/planche.png','img/sport/fentes.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
