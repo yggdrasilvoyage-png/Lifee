@@ -64,7 +64,7 @@
       ${ops.length ? '<div class="carte">' + ops.map(t => `
         <div class="ligne">
           <div><strong>${esc(t.categorie)}</strong><small>${esc(t.date.slice(8, 10) + '/' + t.date.slice(5, 7))}${t.note ? ' · ' + esc(t.note) : ''}</small></div>
-          <div class="droite"><span class="${t.type === 'revenu' ? 'pos' : ''}">${t.type === 'revenu' ? '+' : '−'}${fmt(t.montant)}</span>
+          <div class="droite"><span class="${t.type === 'revenu' ? 'pos' : 'neg'}">${t.type === 'revenu' ? '+' : '−'}${fmt(t.montant)}</span>
           <button class="sup" data-id="${t.id}" aria-label="Supprimer cette opération">Supprimer</button></div>
         </div>`).join('') + '</div>'
         : '<p>Rien pour ce mois. Ajoute ta première opération ci-dessus.</p>'}`;

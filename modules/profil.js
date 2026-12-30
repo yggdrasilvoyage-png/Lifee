@@ -7,7 +7,6 @@
 .pf-entete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .pf-avatar{flex:none;width:48px;height:48px;border-radius:50%;background:#0F6E56;color:#E1F5EE;display:grid;place-items:center;font-weight:700;overflow:hidden;text-decoration:none;border:2px solid #fff}
 .pf-avatar img{width:100%;height:100%;object-fit:cover}
-body:has(.pf){background:var(--fond)}
 body:has(.pf) .retour{display:none}
 .pf{margin:-20px -18px 0;color:var(--encre)}
 .pf-photo{position:relative;aspect-ratio:1/1;max-height:400px;width:100%;background:#1D9E75;overflow:hidden;border-radius:0 0 28px 28px}
@@ -15,23 +14,30 @@ body:has(.pf) .retour{display:none}
 .pf-rond{position:absolute;top:14px;width:44px;height:44px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;color:#04342C;text-decoration:none;cursor:pointer}
 .pf-retour{left:14px}.pf-modif{right:14px}
 .pf-sans{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-weight:600;color:#04342C}
-.pf-feuille{position:relative;margin-top:-28px;background:var(--carte);border-radius:28px 28px 0 0;padding:22px 18px 8px;border:1px solid var(--trait);border-bottom:0}
+.pf-feuille{position:relative;margin-top:-28px;background:linear-gradient(180deg,#F1E8DF 0,#FBF9F7 220px);border-radius:28px 28px 0 0;padding:22px 18px 8px}
 .pf-nom{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .pf-nom h1{margin:0}.pf-nom b{font-size:1.2rem;white-space:nowrap}
 .pf-sous{color:var(--doux)}
 .pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 4px}
-.pf-stats div{background:var(--fond);border-radius:12px;padding:10px 4px;text-align:center}
+.pf-stats div{background:#fff;border-radius:20px;padding:12px 4px;text-align:center}
 .pf-stats small{display:block;color:var(--doux);font-size:.72rem}
 .pf-stats strong{font-size:.95rem;overflow-wrap:anywhere}
 .pf h2{font-size:1rem;margin:22px 0 8px}
 .pf-puces{display:flex;flex-wrap:wrap;gap:8px}
 .pf-puces span{padding:6px 14px;border-radius:999px;background:#E1F5EE;color:#085041;font-size:.9rem}
 .pf-puces.non span{background:#FAECE7;color:#712B13}
-.pf-lignes .l{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--trait)}
+.pf-lignes{background:#fff;border-radius:26px;padding:4px 18px}
+.pf-lignes .l{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--trait)}
 .pf-lignes .l:last-child{border-bottom:0}
 .pf-actions{display:flex;gap:12px;align-items:center;margin:24px 0 8px}
 .pf-actions .btn{margin:0;border-radius:999px;flex:1}
-.pf-actions .pf-save{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--fond);color:var(--encre);display:grid;place-items:center;cursor:pointer}
+.pf-actions .pf-save{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:var(--encre);display:grid;place-items:center;cursor:pointer}
+.pf-reg{background:#fff;border-radius:26px;padding:2px 16px}
+.pf-r{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--trait);background:none;font:inherit;font-weight:400;text-align:left;color:inherit;cursor:pointer}
+.pf-r:last-child{border-bottom:0}
+.pf-r>span:nth-child(2){flex:1}
+.pf-r small{display:block;color:var(--doux);font-size:.8rem}
+.pf-r input{width:84px;text-align:right;border:0;background:#F7F3EF;border-radius:999px;padding:8px 12px}
 .pf-form label{margin-top:12px}
 .pf-form textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--trait);border-radius:10px;min-height:84px;resize:vertical;color:var(--encre)}
 .pf-photo .pf-choisir{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:#fff;color:#04342C;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -77,7 +83,20 @@ body:has(.pf) .retour{display:none}
       .map(([a, b]) => `<div class="l"><span>${a}</span><strong>${b}</strong></div>`).join('');
   }
 
-  function afficher(el) {
+  function reglagesHTML() {
+    const j = joursDepuisSauvegarde();
+    return `<h2>Réglages</h2><div class="pf-reg">
+      <button class="pf-r" id="rg-exp"><span class="rond">${ICO('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')}</span><span><strong>Télécharger une sauvegarde</strong>
+        <small>${j === null ? "Aucune sauvegarde pour l'instant" : 'Dernière : il y a ' + j + ' jour' + (j > 1 ? 's' : '')}</small></span></button>
+      <button class="pf-r" id="rg-imp"><span class="rond">${ICO('<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>')}</span><span><strong>Restaurer une sauvegarde</strong>
+        <small>Remplace les données actuelles</small></span></button>
+      <label class="pf-r" for="rg-dev"><span class="rond"><b>${esc((DB.data.reglages.devise || 'DA').slice(0, 3))}</b></span><span><strong>Devise</strong></span>
+        <input id="rg-dev" value="${esc(DB.data.reglages.devise || 'DA')}" maxlength="6" autocomplete="off"></label>
+      <input type="file" id="rg-file" accept="application/json,.json" hidden>
+    </div>`;
+  }
+
+  function afficher(el, reg) {
     const r = DB.data.reglages, p = P(), prenom = r.prenom || '';
     const taille = num(p.taille), poids = num(r.poids), cible = num(r.poidsCible), a = age(p.naissance);
     const imc = taille && poids ? poids / Math.pow(taille / 100, 2) : 0;
@@ -85,7 +104,7 @@ body:has(.pf) .retour{display:none}
     const entete = `
       <div class="pf-photo">${photo ? `<img src="${esc(photo)}" alt="Ma photo">` : SILHOUETTE}
         ${photo ? '' : '<div class="pf-sans">Ajoute ta photo</div>'}
-        <a class="pf-rond pf-retour" href="#accueil" aria-label="Retour à l'accueil">${ICO('<path d="M15 6l-6 6 6 6"/>')}</a>
+        ${reg ? '' : `<a class="pf-rond pf-retour" href="#accueil" aria-label="Retour à l'accueil">${ICO('<path d="M15 6l-6 6 6 6"/>')}</a>`}
         ${edition ? '<label class="pf-choisir">Changer la photo<input type="file" accept="image/*" hidden id="pf-fichier"></label>'
                   : `<button class="pf-rond pf-modif" aria-label="Modifier le profil">${ICO('<path d="M4 20l4-1 11-11-3-3L5 16z"/>')}</button>`}
       </div>`;
@@ -104,10 +123,17 @@ body:has(.pf) .retour{display:none}
         <h2>Je n'aime pas</h2>${puces(p.aimepas || [], 'non')}
         <h2>Mon résumé</h2><div class="pf-lignes">${resume()}</div>
         <div class="pf-actions"><button class="btn pf-modif">Modifier le profil</button>
-          <button class="pf-save" aria-label="Télécharger une sauvegarde">${ICO('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')}</button></div>
+          ${reg ? '' : `<button class="pf-save" aria-label="Télécharger une sauvegarde">${ICO('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')}</button>`}</div>
+        ${reg ? reglagesHTML() : ''}
       </div></div>`;
-      el.querySelectorAll('.pf-modif').forEach(b => b.onclick = () => { edition = true; photoTmp = null; afficher(el); });
-      el.querySelector('.pf-save').onclick = exporter;
+      el.querySelectorAll('.pf-modif').forEach(b => b.onclick = () => { edition = true; photoTmp = null; afficher(el, reg); });
+      el.querySelector('.pf-save')?.addEventListener('click', exporter);
+      if (reg) {
+        el.querySelector('#rg-exp').onclick = exporter;
+        el.querySelector('#rg-imp').onclick = () => el.querySelector('#rg-file').click();
+        el.querySelector('#rg-file').onchange = e => e.target.files[0] && importer(e.target.files[0]);
+        el.querySelector('#rg-dev').onchange = e => { DB.data.reglages.devise = e.target.value.trim() || 'DA'; DB.enregistrer(); message('Devise enregistrée'); };
+      }
       return;
     }
     el.innerHTML = `<div class="pf">${entete}<div class="pf-feuille pf-form">
@@ -126,7 +152,7 @@ body:has(.pf) .retour{display:none}
       photoTmp = d; const z = el.querySelector('.pf-photo'); z.querySelector('img,svg').outerHTML = `<img src="${esc(d)}" alt="Ma photo">`;
       z.querySelector('.pf-sans')?.remove();
     });
-    el.querySelector('#pf-annuler').onclick = () => { edition = false; photoTmp = null; afficher(el); };
+    el.querySelector('#pf-annuler').onclick = () => { edition = false; photoTmp = null; afficher(el, reg); };
     el.querySelector('#pf-ok').onclick = () => {
       const v = id => el.querySelector(id).value.trim(), t = num(v('#pf-taille'));
       if (t && (t < 100 || t > 250)) return message('La taille doit être entre 100 et 250 cm.');
@@ -134,9 +160,10 @@ body:has(.pf) .retour{display:none}
       Object.assign(p, { taille: t || '', naissance: v('#pf-naiss'), apropos: v('#pf-apropos'), aime: lire(v('#pf-aime')), aimepas: lire(v('#pf-non')) });
       if (photoTmp) p.photo = photoTmp;
       if (!DB.enregistrer()) return;
-      edition = false; photoTmp = null; message('Profil enregistré'); afficher(el);
+      edition = false; photoTmp = null; message('Profil enregistré'); afficher(el, reg);
     };
   }
 
-  registerModule({ id: 'profil', titre: 'Profil', parent: 'accueil', ordre: 5, afficher: el => { edition = false; photoTmp = null; afficher(el); } });
+  registerModule({ id: 'profil', titre: 'Profil', parent: 'accueil', ordre: 5, afficher: el => { edition = false; photoTmp = null; afficher(el, false); } });
+  window.afficherProfil = (el, reg) => { edition = false; photoTmp = null; afficher(el, reg); };
 })();
