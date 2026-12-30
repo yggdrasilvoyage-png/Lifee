@@ -35,6 +35,17 @@ const ecranVide = (titre, texte) => `<div class="carte vide"><h1>${esc(titre)}</
 const modules = [];
 function registerModule(m) { modules.push(m); }
 
+/* --- Icônes de la barre de navigation (une par rubrique, id du module -> tracé SVG) --- */
+const ICONES = {
+  accueil: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M12 16.2s-2.6-1.6-2.6-3.2a1.5 1.5 0 0 1 2.6-.9 1.5 1.5 0 0 1 2.6.9c0 1.6-2.6 3.2-2.6 3.2z"/>',
+  finances: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"/><circle cx="16" cy="13.5" r="1"/>',
+  sommeil: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  sport: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  repas: '<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M9 3v6"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+const icone = id => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[id] || '<circle cx="12" cy="12" r="6"/>'}</svg>`;
+
 function naviguer() {
   const id = location.hash.slice(1) || 'accueil';
   const m = modules.find(x => x.id === id) || modules.find(x => x.id === 'accueil');
@@ -49,7 +60,7 @@ function naviguer() {
 function démarrer() {
   DB.charger();
   modules.sort((a, b) => a.ordre - b.ordre);
-  document.getElementById('nav').innerHTML = modules.map(m => `<a href="#${m.id}" data-id="${m.id}">${esc(m.titre)}</a>`).join('');
+  document.getElementById('nav').innerHTML = modules.map(m => `<a href="#${m.id}" data-id="${m.id}"><span class="ico">${icone(m.id)}</span><span>${esc(m.titre)}</span></a>`).join('');
   window.addEventListener('hashchange', naviguer);
   naviguer();
   navigator.storage?.persist?.();               // demande au téléphone de ne pas effacer les données
