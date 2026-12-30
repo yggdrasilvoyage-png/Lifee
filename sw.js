@@ -1,5 +1,5 @@
 /* Change VERSION à chaque mise à jour du code, sinon le téléphone garde l'ancienne version. */
-const VERSION = 'vie2027-v1';
+const VERSION = 'vie2027-v2';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'modules/finances.js', 'modules/sommeil.js', 'modules/sport.js', 'modules/repas.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
