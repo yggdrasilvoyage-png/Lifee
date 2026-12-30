@@ -96,22 +96,56 @@ function joursDepuisSauvegarde() {
   return s ? Math.floor((Date.now() - new Date(s)) / 86400000) : null;
 }
 
-/* --- Module Accueil (le tableau de bord complet viendra à la tâche 6) --- */
+/* --- Module Accueil : tableau de bord --- */
+const fmtN = n => Math.round(n).toLocaleString('fr-FR');
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const SVG = (p, t = 20) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const FLECHE = SVG('<path d="M7 17L17 7M8 7h9v9"/>'), CHEVRON = SVG('<path d="M9 6l6 6-6 6"/>', 16);
+function courbe(v) { // mini-graphique sur 7 valeurs
+  const max = Math.max(...v, 1);
+  const pts = v.map((y, i) => (i * 100 / (v.length - 1)).toFixed(1) + ',' + (26 - y / max * 22).toFixed(1)).join(' ');
+  return `<svg class="courbe" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function tuile(id, titre, valeur, unite, bas) {
+  return `<a class="tuile" href="#${id}"><div class="tete"><span class="rond">${icone(id)}</span><span class="t">${esc(titre)}</span>${CHEVRON}</div>
+    <div class="bas"><div><strong>${valeur}</strong> <small>${unite}</small></div>${bas}</div></a>`;
+}
 registerModule({
   id: 'accueil', titre: 'Accueil', ordre: 0,
   afficher(el) {
-    const prenom = DB.data.reglages.prenom;
-    const j = joursDepuisSauvegarde();
-    const alerte = j === null || j >= 7;
+    const prenom = DB.data.reglages.prenom, dev = esc(DB.data.reglages.devise || 'DA');
+    const ops = DB.liste('finances'), mois = aujourdhui().slice(0, 7);
+    const somme = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.montant, 0);
+    const duMois = ops.filter(t => t.date.startsWith(mois));
+    const rev = somme(duMois, 'revenu'), dep = somme(duMois, 'depense'), solde = rev - dep;
+    const sept = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - 6 + k); const j = ymd(d);
+      return ops.filter(t => t.type === 'depense' && t.date === j).reduce((s, t) => s + t.montant, 0); });
+    const pleins = rev > 0 ? Math.round(Math.min(1, dep / rev) * 5) : 0;
+    const points = [0, 1, 2, 3, 4].map(k => `<i class="${k < pleins ? 'on' : ''}"></i>`).join('');
+    const autre = id => { const n = DB.liste(id).length; return n ? [n, 'entrées'] : ['—', 'bientôt']; };
+    const [sn, su] = autre('sommeil'), [pn, pu] = autre('sport'), [rn, ru] = autre('repas');
+    const j = joursDepuisSauvegarde(), alerte = j === null || j >= 7;
     el.innerHTML = `
       <h1>${prenom ? 'Salut ' + esc(prenom) : 'Ma vie 2027'}</h1>
       <p class="date">${esc(dateLongue(new Date()))}</p>
-      <div class="carte ${alerte ? 'alerte' : ''}">
-        <p><strong>${alerte ? 'Pense à sauvegarder' : 'Sauvegarde à jour'}</strong></p>
-        <p>${j === null ? "Aucune sauvegarde n'a encore été faite." : 'Dernière sauvegarde : il y a ' + j + ' jour' + (j > 1 ? 's' : '') + '.'}</p>
-        <a class="btn second" href="#reglages">Aller aux réglages</a>
+      <a class="hero" href="#finances">
+        <div class="tete"><span class="rond">${icone('finances')}</span><span class="fl">${FLECHE}</span></div>
+        <p class="lib">Solde du mois</p>
+        <div class="bas"><strong class="${solde < 0 ? 'neg-h' : ''}">${solde < 0 ? '−' : ''}${fmtN(Math.abs(solde))}<small> ${dev}</small></strong><span class="points">${points}</span></div>
+        <p class="det">Revenus ${fmtN(rev)} · Dépenses ${fmtN(dep)}</p>
+      </a>
+      <div class="grille">
+        ${tuile('finances', 'Dépenses du mois', fmtN(dep), dev, courbe(sept))}
+        ${tuile('sommeil', 'Sommeil', sn, su, '')}
+        ${tuile('sport', 'Sport', pn, pu, '')}
+        ${tuile('repas', 'Repas', rn, ru, '')}
       </div>
-      <div class="carte"><p>Les suivis (finances, sommeil, sport, repas) arrivent module par module.</p></div>`;
+      <a class="tuile large ${alerte ? 'alerte' : ''}" href="#reglages">
+        <span class="rond">${SVG('<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>')}</span>
+        <div class="txt"><strong>${alerte ? 'Pense à sauvegarder' : 'Sauvegarde à jour'}</strong>
+          <small>${j === null ? "Aucune sauvegarde pour l'instant" : 'Dernière : il y a ' + j + ' jour' + (j > 1 ? 's' : '')}</small></div>
+        <span class="rond noir">${FLECHE}</span>
+      </a>`;
   }
 });
 
