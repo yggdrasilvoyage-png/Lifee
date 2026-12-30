@@ -1,0 +1,4 @@
+Illustrations : Workout Guide, Bryl Lim (https://github.com/bryllim/workout-guide),
+d'après Everkinetic (https://github.com/everkinetic/data).
+Licence CC BY-SA 4.0 : https://creativecommons.org/licenses/by-sa/4.0/
+Modifications : images renommées ; fente-d.png est le miroir de fente-g.png. Même licence.
