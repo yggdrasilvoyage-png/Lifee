@@ -58,7 +58,7 @@ function naviguer() {
   vue.innerHTML = '';
   m.afficher(vue);
   const parent = m.parent && modules.find(x => x.id === m.parent);
-  if (parent) vue.insertAdjacentHTML('afterbegin', `<a class="retour" href="#${parent.id}">← ${esc(parent.titre)}</a>`);
+  if (parent && !m.sansRetour) vue.insertAdjacentHTML('afterbegin', `<a class="retour" href="#${parent.id}">← ${esc(parent.titre)}</a>`);
   const actif = m.parent || m.id;
   document.querySelectorAll('#nav a').forEach(a => a.removeAttribute('aria-current'));
   document.querySelector('#nav a[data-id="' + actif + '"]')?.setAttribute('aria-current', 'page');
@@ -164,6 +164,7 @@ registerModule({
         <div class="ac-duo"><div>Revenus <strong class="pos">+ ${fmtN(rev)}</strong></div><div>Reste <strong class="${solde < 0 ? 'neg' : 'pos'}">${solde < 0 ? '−' : '+'} ${fmtN(Math.abs(solde))}</strong></div></div>
       </section>
       <div class="ac-raccourcis">${[['finances', 'Finances'], ['sommeil', 'Sommeil'], ['sport', 'Sport'], ['repas', 'Repas']].map(([id, t]) => `<a href="#${id}"><span>${icone(id)}</span>${t}</a>`).join('')}</div>
+      ${typeof tachesAccueil === 'function' ? tachesAccueil() : ''}
       <h2>Dernières opérations</h2>${lignes}
       <a class="tuile large ${alerte ? 'alerte' : ''}" href="#reglages" style="margin-top:12px">
         <span class="rond">${SVG('<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>')}</span>
@@ -171,6 +172,7 @@ registerModule({
           <small>${j === null ? "Aucune sauvegarde pour l'instant" : 'Dernière : il y a ' + j + ' jour' + (j > 1 ? 's' : '')}</small></div>
         <span class="rond noir">${FLECHE}</span>
       </a>`;
+    if (typeof tachesAccueilBrancher === 'function') tachesAccueilBrancher(el);
   }
 });
 
