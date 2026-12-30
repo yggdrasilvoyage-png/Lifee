@@ -88,7 +88,7 @@
       return ['', '', 'non notée'];
     }));
     const duJour = tout.filter(x => x.date === jour);
-    el.innerHTML = `<div class="pr-haut"><a href="#personnel" aria-label="Retour">←</a><h1>Prière</h1>${cadran}<p>${duJour.length} prière${duJour.length > 1 ? 's' : ''} sur 5 · ${esc(dateLongue(jour + 'T12:00'))}</p></div>
+    el.innerHTML = `<div class="pr-haut"><a href="#bienetre" aria-label="Retour">←</a><h1>Prière</h1>${cadran}<p>${duJour.length} prière${duJour.length > 1 ? 's' : ''} sur 5 · ${esc(dateLongue(jour + 'T12:00'))}</p></div>
       <div class="pr-feuille">${lignes}
       <h2>Mon suivi (7 jours)</h2>
       <div class="pr-bilan"><div><b>${ok}</b><small>À l'heure</small></div><div><b>${tard}</b><small>En retard</small></div><div><b>${non}</b><small>Manquées</small></div></div>
@@ -111,5 +111,5 @@
     chrono = setTimeout(() => { if (location.hash === '#priere') afficher(el); }, 30000);
   }
   window.addEventListener('online', () => { essaye = {}; });
-  registerModule({ id: 'priere', titre: 'Prière', parent: 'personnel', sansRetour: true, ordre: 30, afficher });
+  registerModule({ id: 'priere', titre: 'Prière', parent: 'bienetre', sansRetour: true, ordre: 30, afficher });
 })();

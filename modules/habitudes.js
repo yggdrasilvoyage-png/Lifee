@@ -81,6 +81,6 @@
     }
     DB.enregistrer(); rendre(el);
   }
-  registerModule({ id: 'habitude', titre: 'Habitude à réduire', parent: 'personnel', ordre: 32,
+  registerModule({ id: 'habitude', titre: 'Habitude à réduire', parent: 'bienetre', ordre: 32,
     afficher(el) { ouvert = null; forme = ''; rendre(el); } });
 })();
