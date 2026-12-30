@@ -156,10 +156,10 @@ registerModule({
       <section class="ac-resume">
         <header><h2>Résumé</h2><span class="ac-pastille">Ce mois</span></header>
         <svg class="jauge" viewBox="0 0 220 128" role="img" aria-label="Dépenses : ${Math.round(part * 100)} % des revenus du mois">
-          <defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1FA79A"/><stop offset="1" stop-color="#F2C9A0"/></linearGradient></defs>
-          <path d="M20 110A90 90 0 0 1 200 110" fill="none" stroke="#E9E4DF" stroke-width="16" stroke-linecap="round"/>${arc}
-          <text x="110" y="82" text-anchor="middle" fill="#6B7080" font-size="12">Dépenses</text>
-          <text x="110" y="108" text-anchor="middle" fill="#16213E" font-size="22" font-weight="600">${fmtN(dep)} ${dev}</text>
+          <defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#151715"/><stop offset="1" stop-color="#AEF20A"/></linearGradient></defs>
+          <path d="M20 110A90 90 0 0 1 200 110" fill="none" stroke="#ECEEE8" stroke-width="16" stroke-linecap="round"/>${arc}
+          <text x="110" y="82" text-anchor="middle" fill="#6E736B" font-size="12">Dépenses</text>
+          <text x="110" y="108" text-anchor="middle" fill="#151715" font-size="22" font-weight="600">${fmtN(dep)} ${dev}</text>
         </svg>
         <div class="ac-duo"><div>Revenus <strong class="pos">+ ${fmtN(rev)}</strong></div><div>Reste <strong class="${solde < 0 ? 'neg' : 'pos'}">${solde < 0 ? '−' : '+'} ${fmtN(Math.abs(solde))}</strong></div></div>
       </section>

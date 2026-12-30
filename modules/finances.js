@@ -189,14 +189,14 @@
     if (document.getElementById('css-finances')) return;
     const s = document.createElement('style'); s.id = 'css-finances';
     s.textContent = `
-.fin{--lime:#C5F82A;--lime2:#EAF8C2;--vert:#3F7D00;--gris:#F0F1EC;margin:-20px -18px -120px;padding:20px 18px 130px;background:#F3F4EE;min-height:100vh}
+.fin{--lime:#AEF20A;--lime2:#EAF8C2;--vert:#4E7000;--gris:#F0F1EC;margin:-20px -18px -120px;padding:20px 18px 130px;background:#F4F4F1;min-height:100vh}
 .fin button{font:inherit;color:inherit;cursor:pointer}
 .f-top{display:flex;align-items:center;justify-content:space-between;margin:6px 0 18px}
 .fin h1{font-size:2.1rem;font-weight:700;margin:0}
 .f-act{display:flex;gap:10px}
-.f-act button{position:relative;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(22,33,62,.08)}
+.f-act button{position:relative;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(20,22,20,.08)}
 .f-act button.lime{background:var(--lime)}
-.f-pastille{position:absolute;top:10px;right:11px;width:10px;height:10px;border-radius:50%;background:#7BBF0A}
+.f-pastille{position:absolute;top:10px;right:11px;width:10px;height:10px;border-radius:50%;background:#7FB400}
 .f-panneau{background:#fff;border-radius:26px;padding:6px 18px 18px;margin-bottom:16px}
 .f-lab{color:var(--doux);margin:18px 0 8px;font-size:.95rem}
 .f-lab.c{text-align:center;margin:0 0 4px}
@@ -206,18 +206,18 @@
 .f-cartes{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 4px;scroll-padding-left:18px;scrollbar-width:none}
 .f-cartes::-webkit-scrollbar{display:none}
 .f-carte{flex:0 0 82%;scroll-snap-align:start;border-radius:30px;padding:20px 22px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;color:var(--encre)}
-.f-carte p{color:rgba(22,33,62,.7);margin:0}
-.th-lime{background:linear-gradient(135deg,#86D92B 0%,#E6FA8C 55%,#B9E83A 100%)}
-.th-bleu{background:linear-gradient(135deg,#2F7BFF 0%,#6FA9FF 100%)}
-.th-orange{background:linear-gradient(135deg,#FF8A3D 0%,#FFC27A 100%)}
+.f-carte p{color:rgba(20,22,20,.7);margin:0}
+.th-lime{background:linear-gradient(135deg,#AEF20A 0%,#E6FA8C 55%,#AEF20A 100%)}
+.th-bleu{background:linear-gradient(135deg,#151715 0%,#8A9086 100%)}
+.th-orange{background:linear-gradient(135deg,#AEF20A 0%,#D6F86A 100%)}
 .f-ch{display:flex;justify-content:space-between;align-items:center}
 .f-ch b{font-size:1.15rem}
-.f-edit{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:0;background:rgba(22,33,62,.14)}
+.f-edit{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:0;background:rgba(20,22,20,.14)}
 .f-solde{font-size:2.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .f-solde small{font-size:1rem;font-weight:700}
 .f-pts{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}
 .f-pts i{width:9px;height:9px;border-radius:99px;background:#D5D8CF;transition:width .2s}
-.f-pts i.on{width:32px;background:#7BBF0A}
+.f-pts i.on{width:32px;background:#7FB400}
 .f-onglets{display:flex;background:#fff;border-radius:999px;padding:6px;margin-bottom:14px}
 .f-onglets button{flex:1;padding:12px 0;border:0;border-radius:999px;background:none;color:var(--doux);font-weight:600}
 .f-onglets button.on{background:var(--lime);color:var(--encre)}

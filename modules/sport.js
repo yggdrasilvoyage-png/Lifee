@@ -47,9 +47,9 @@ function poids() {
     const x = j => jours ? 8 + ecart(j) / jours * 304 : 160, y = k => 10 + (max - k) / (max - min) * 110;
     const court = j => date(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
     graph = `<svg viewBox="0 0 320 130" width="100%" role="img" aria-label="Évolution du poids">
-      ${cible ? `<line x1="0" x2="320" y1="${y(cible)}" y2="${y(cible)}" stroke="#e8833a" stroke-width="2" stroke-dasharray="6 5"/>` : ''}
-      <polyline points="${l.map(p => x(p.date) + ',' + y(p.kg)).join(' ')}" fill="none" stroke="#1FA79A" stroke-width="3" stroke-linejoin="round"/>
-      ${l.map(p => `<circle cx="${x(p.date)}" cy="${y(p.kg)}" r="4" fill="#1FA79A"/>`).join('')}</svg>
+      ${cible ? `<line x1="0" x2="320" y1="${y(cible)}" y2="${y(cible)}" stroke="#7FB400" stroke-width="2" stroke-dasharray="6 5"/>` : ''}
+      <polyline points="${l.map(p => x(p.date) + ',' + y(p.kg)).join(' ')}" fill="none" stroke="#151715" stroke-width="3" stroke-linejoin="round"/>
+      ${l.map(p => `<circle cx="${x(p.date)}" cy="${y(p.kg)}" r="4" fill="#151715"/>`).join('')}</svg>
       <div class="sp-tete"><small>${court(l[0].date)}</small><small>${court(der.date)}</small></div>
       <p>Suivi sur ${jours} jour${jours > 1 ? 's' : ''}${cible ? ` · cible ${cible} kg, ${Math.abs(der.kg - cible) < 0.05 ? 'atteinte' : 'encore ' + Math.abs(der.kg - cible).toFixed(1) + ' kg'}` : ''}</p>`;
   }
@@ -182,16 +182,16 @@ function clic(el, b) {
   if ('fini' in d || d.lancer) el.querySelector('.sp-ouvert')?.scrollIntoView();
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
-body:has(.sp){color:#16213E;color-scheme:light}
-.sp p,.sp small{color:#6B7080}
+body:has(.sp){color:#151715;color-scheme:light}
+.sp p,.sp small{color:#6E736B}
 .sp small{display:block}
 .sp h2{font-size:1.1rem;margin:12px 0 8px;text-transform:none}
 .sp h2::first-letter{text-transform:uppercase}
-.sp button,.sp-jeu button,.sp input{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;color:#16213E}
-.sp button{background:#F3EEE9;padding:10px 16px}
+.sp button,.sp-jeu button,.sp input{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;color:#151715}
+.sp button{background:#F1F3ED;padding:10px 16px}
 .sp-onglets{display:flex;background:#fff;border-radius:999px;padding:4px;margin:12px 0}
 .sp .sp-onglets button{flex:1;background:none}
-.sp .sp-onglets button[aria-pressed=true]{background:#16213E;color:#fff}
+.sp .sp-onglets button[aria-pressed=true]{background:#151715;color:#fff}
 .sp-bloc{background:#fff;border-radius:24px;padding:14px 16px;margin:12px 0}
 .sp-tete{display:flex;justify-content:space-between;align-items:center}
 .sp-tete h2{margin:0}
@@ -199,41 +199,41 @@ body:has(.sp){color:#16213E;color-scheme:light}
 .sp-cal,.sp-graph{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .sp .sp-cal button,.sp .sp-graph button{background:none;padding:0;min-width:0;text-align:center}
 .sp-cal b{display:grid;place-items:center;width:36px;height:36px;margin:6px auto 0;border-radius:50%}
-.sp .sp-cal .fait b{background:#F2C9A0}
-.sp .sp-cal [aria-pressed=true] b{background:#BDE6DC}
+.sp .sp-cal .fait b{background:#AEF20A}
+.sp .sp-cal [aria-pressed=true] b{background:#DDF79A}
 .sp-cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .sp-carte{background:#fff;border-radius:22px;padding:14px 10px}
-.sp-carte i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F3EEE9;font-style:normal;margin-bottom:12px}
+.sp-carte i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F1F3ED;font-style:normal;margin-bottom:12px}
 .sp-carte b{font-size:1.25rem}
 .sp-graph em{display:block;height:1.2em;font-style:normal;font-size:.75rem}
-.sp-graph span{display:flex;align-items:flex-end;height:110px;background:#F3EEE9;border-radius:10px;overflow:hidden;margin:4px 0}
-.sp-graph u{display:block;width:100%;background:#1FA79A;border-radius:10px}
-.sp-graph [aria-pressed=true] u{background:#0F7F74}
+.sp-graph span{display:flex;align-items:flex-end;height:110px;background:#F1F3ED;border-radius:10px;overflow:hidden;margin:4px 0}
+.sp-graph u{display:block;width:100%;background:#151715;border-radius:10px}
+.sp-graph [aria-pressed=true] u{background:#151715}
 .sp-choix{display:flex;gap:8px;overflow-x:auto}
 .sp .sp-choix button{white-space:nowrap;background:#fff}
-.sp .sp-choix button[aria-pressed=true]{background:#BDE6DC}
-.sp-ligne{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EFE8E1}
+.sp .sp-choix button[aria-pressed=true]{background:#DDF79A}
+.sp-ligne{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ECEEE8}
 .sp-ligne i{width:44px;height:44px;border-radius:12px}
 .sp-ligne span{flex:1;min-width:0}
-.sp .sp-go,.sp form button{background:#F2C9A0}
+.sp .sp-go,.sp form button{background:#AEF20A}
 .sp .sp-go{width:100%;padding:16px;margin-top:14px}
 .sp form{display:flex;gap:6px}
-.sp input{background:#F3EEE9;padding:10px 14px;min-width:0;flex:1}
+.sp input{background:#F1F3ED;padding:10px 14px;min-width:0;flex:1}
 .sp input[name=min]{width:72px;flex:none}
-.sp-jeu{position:fixed;inset:0;z-index:20;background:#F3EEE9;color:#16213E;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;overflow-y:auto}
+.sp-jeu{position:fixed;inset:0;z-index:20;background:#F1F3ED;color:#151715;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;overflow-y:auto}
 .sp-barres{display:flex;gap:6px}
-.sp-barres i{flex:1;height:5px;background:#E9E4DF;border-radius:4px;overflow:hidden}
-.sp-barres u{display:block;height:100%;background:#1FA79A}
+.sp-barres i{flex:1;height:5px;background:#ECEEE8;border-radius:4px;overflow:hidden}
+.sp-barres u{display:block;height:100%;background:#151715}
 .sp-jeu .sp-x{align-self:flex-end;background:none;font-size:2rem}
 .sp-vue{flex:1;min-height:160px;border-radius:28px}
 .sp-n{font-size:7rem;line-height:1;font-weight:900}
-.sp-jeu p{color:#6B7080;min-height:3em}
+.sp-jeu p{color:#6E736B;min-height:3em}
 .sp-cmd{display:flex;gap:10px;margin-top:14px}
 .sp-cmd button{flex:1;padding:15px;background:#fff}
-.sp-cmd button:first-child{background:#F2C9A0}
+.sp-cmd button:first-child{background:#AEF20A}
 .sp-vue,.sp-ligne i{background-color:#2b2e31;background-size:cover,contain,cover;background-repeat:no-repeat;background-position:center}
-.sp .sp-credit,.sp-credit a{font-size:.72rem;color:#6B7080}
-.sp select{font:inherit;border:0;border-radius:999px;background:#F3EEE9;color:#16213E;padding:10px;min-width:0;flex:1}
+.sp .sp-credit,.sp-credit a{font-size:.72rem;color:#6E736B}
+.sp select{font:inherit;border:0;border-radius:999px;background:#F1F3ED;color:#151715;padding:10px;min-width:0;flex:1}
 .sp input{width:100%;box-sizing:border-box}
 .sp-filtres{display:flex;gap:6px;margin:8px 0}
 .sp .sp-img{display:block;flex:none;width:48px;height:48px;border-radius:12px;background-repeat:no-repeat;background-color:#fff}
@@ -242,7 +242,7 @@ body:has(.sp){color:#16213E;color-scheme:light}
 .sp .sp-ouvert .sp-img{width:100%;max-width:240px;height:auto;aspect-ratio:1;margin:auto}
 .sp-serie{display:flex;align-items:center;gap:12px;margin:8px 0}
 .sp-serie label{display:flex;align-items:center;gap:8px;flex:none}
-.sp .sp-serie input[type=checkbox]{width:28px;height:28px;accent-color:#1FA79A}
+.sp .sp-serie input[type=checkbox]{width:28px;height:28px;accent-color:#151715}
 .sp-chrono{text-align:center;position:sticky;top:8px;z-index:5;box-shadow:0 4px 16px #0001}
 .sp-temps{font-size:3rem;font-variant-numeric:tabular-nums}
 .sp .sp-go.sp-blanc{background:#fff;margin-top:0}
@@ -251,8 +251,8 @@ body:has(.sp){color:#16213E;color-scheme:light}
 .sp form{flex-direction:column}
 .sp form input[name=min]{width:100%}
 .sp .sp-sortes{margin-bottom:10px}
-.sp .sp-sortes button{background:#F3EEE9}
-.sp .sp-sortes button[aria-pressed=true]{background:#BDE6DC}
+.sp .sp-sortes button{background:#F1F3ED}
+.sp .sp-sortes button[aria-pressed=true]{background:#DDF79A}
 </style>`);
 registerModule({
   id: 'sport', titre: 'Sport', parent: 'bienetre', ordre: 5,

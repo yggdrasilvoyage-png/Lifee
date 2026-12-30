@@ -92,7 +92,7 @@
     if (document.getElementById('css-taches')) return;
     const s = document.createElement('style'); s.id = 'css-taches';
     s.textContent = `
-.ta-ligne{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--trait);border-radius:20px;padding:10px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(22,33,62,.04)}
+.ta-ligne{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--trait);border-radius:20px;padding:10px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(20,22,20,.04)}
 .ta-chk{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid #C3C7D2;background:#fff;color:#fff;cursor:pointer}
 .ta-ligne.fait .ta-chk{background:var(--turquoise);border-color:var(--turquoise)}
 .ta-ligne.fait strong{text-decoration:line-through;color:var(--doux);font-weight:500}

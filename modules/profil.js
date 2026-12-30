@@ -5,16 +5,16 @@
   const st = document.createElement('style');
   st.textContent = `
 .pf-entete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.pf-avatar{flex:none;width:48px;height:48px;border-radius:50%;background:#0F6E56;color:#E1F5EE;display:grid;place-items:center;font-weight:700;overflow:hidden;text-decoration:none;border:2px solid #fff}
+.pf-avatar{flex:none;width:48px;height:48px;border-radius:50%;background:#151715;color:#EEFBC9;display:grid;place-items:center;font-weight:700;overflow:hidden;text-decoration:none;border:2px solid #fff}
 .pf-avatar img{width:100%;height:100%;object-fit:cover}
 body:has(.pf) .retour{display:none}
 .pf{margin:-20px -18px 0;color:var(--encre)}
-.pf-photo{position:relative;aspect-ratio:1/1;max-height:400px;width:100%;background:#1D9E75;overflow:hidden;border-radius:0 0 28px 28px}
+.pf-photo{position:relative;aspect-ratio:1/1;max-height:400px;width:100%;background:#151715;overflow:hidden;border-radius:0 0 28px 28px}
 .pf-photo>img,.pf-photo>svg{width:100%;height:100%;object-fit:cover;display:block}
-.pf-rond{position:absolute;top:14px;width:44px;height:44px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;color:#04342C;text-decoration:none;cursor:pointer}
+.pf-rond{position:absolute;top:14px;width:44px;height:44px;border-radius:50%;background:#fff;border:0;display:grid;place-items:center;color:#151715;text-decoration:none;cursor:pointer}
 .pf-retour{left:14px}.pf-modif{right:14px}
-.pf-sans{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-weight:600;color:#04342C}
-.pf-feuille{position:relative;margin-top:-28px;background:linear-gradient(180deg,#F1E8DF 0,#FBF9F7 220px);border-radius:28px 28px 0 0;padding:22px 18px 8px}
+.pf-sans{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-weight:600;color:#151715}
+.pf-feuille{position:relative;margin-top:-28px;background:linear-gradient(180deg,#ECEEE8 0,#F6F7F4 220px);border-radius:28px 28px 0 0;padding:22px 18px 8px}
 .pf-nom{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .pf-nom h1{margin:0}.pf-nom b{font-size:1.2rem;white-space:nowrap}
 .pf-sous{color:var(--doux)}
@@ -24,7 +24,7 @@ body:has(.pf) .retour{display:none}
 .pf-stats strong{font-size:.95rem;overflow-wrap:anywhere}
 .pf h2{font-size:1rem;margin:22px 0 8px}
 .pf-puces{display:flex;flex-wrap:wrap;gap:8px}
-.pf-puces span{padding:6px 14px;border-radius:999px;background:#E1F5EE;color:#085041;font-size:.9rem}
+.pf-puces span{padding:6px 14px;border-radius:999px;background:#EEFBC9;color:#151715;font-size:.9rem}
 .pf-puces.non span{background:#FAECE7;color:#712B13}
 .pf-lignes{background:#fff;border-radius:26px;padding:4px 18px}
 .pf-lignes .l{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--trait)}
@@ -37,10 +37,10 @@ body:has(.pf) .retour{display:none}
 .pf-r:last-child{border-bottom:0}
 .pf-r>span:nth-child(2){flex:1}
 .pf-r small{display:block;color:var(--doux);font-size:.8rem}
-.pf-r input{width:84px;text-align:right;border:0;background:#F7F3EF;border-radius:999px;padding:8px 12px}
+.pf-r input{width:84px;text-align:right;border:0;background:#F6F7F4;border-radius:999px;padding:8px 12px}
 .pf-form label{margin-top:12px}
 .pf-form textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--trait);border-radius:10px;min-height:84px;resize:vertical;color:var(--encre)}
-.pf-photo .pf-choisir{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:#fff;color:#04342C;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pf-photo .pf-choisir{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:#fff;color:#151715;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;white-space:nowrap}
 `;
   document.head.appendChild(st);
 
@@ -69,7 +69,7 @@ body:has(.pf) .retour{display:none}
     lect.readAsDataURL(fichier);
   }
 
-  const SILHOUETTE = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="#1D9E75"/><circle cx="50" cy="38" r="15" fill="#9FE1CB"/><path d="M18 100C18 72 33 62 50 62s32 10 32 38z" fill="#9FE1CB"/></svg>';
+  const SILHOUETTE = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="#151715"/><circle cx="50" cy="38" r="15" fill="#D6F86A"/><path d="M18 100C18 72 33 62 50 62s32 10 32 38z" fill="#D6F86A"/></svg>';
   const ICO = (p) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
   function resume() {

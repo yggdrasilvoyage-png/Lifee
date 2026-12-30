@@ -2,7 +2,7 @@
 (function () {
   let ouvert = null, forme = '', chrono = null;
   const st = document.createElement('style');
-  st.textContent = '.hb-rond{width:160px;height:160px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center}.hb-rond div{width:132px;height:132px;border-radius:50%;background:var(--carte);display:grid;place-content:center;text-align:center}.hb-rond b{font-size:2.6rem;line-height:1}.hb-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.hb-2>*{margin:0}.hb-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}.hb-cal i{font-style:normal;text-align:center;font-size:.75rem;padding:4px 0;border-radius:6px;background:var(--accent-clair)}.hb-cal .ok{background:var(--accent);color:#fff}.hb-cal .ko{background:var(--alerte);color:#fff}';
+  st.textContent = '.hb-rond{width:160px;height:160px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center}.hb-rond div{width:132px;height:132px;border-radius:50%;background:var(--carte);display:grid;place-content:center;text-align:center}.hb-rond b{font-size:2.6rem;line-height:1}.hb-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.hb-2>*{margin:0}.hb-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}.hb-cal i{font-style:normal;text-align:center;font-size:.75rem;padding:4px 0;border-radius:6px;background:var(--accent-clair)}.hb-cal .ok{background:var(--accent);color:#141414}.hb-cal .ko{background:var(--alerte);color:#fff}';
   document.head.appendChild(st);
   const jour = s => Math.round(Date.parse(s) / 864e5);
   const date = n => new Date(n * 864e5).toISOString().slice(0, 10);

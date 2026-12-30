@@ -51,7 +51,7 @@
         <circle cx="125" cy="125" r="100" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="26"/>
         ${len > 0 ? `<circle class="${animer ? 'anime' : ''}" cx="125" cy="125" r="100" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 125 125)"/>` : ''}
         <circle cx="125" cy="25" r="19" fill="#fff"/>
-        <path d="M130 17a9 9 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#4a3b9a" transform="translate(-4 0)"/>
+        <path d="M130 17a9 9 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#202020" transform="translate(-4 0)"/>
       </svg>
       <div class="centre"><b>${h}${n ? '<small>h</small>' : ''}</b><span>${mn}</span></div></div>`;
   }
@@ -61,10 +61,10 @@
     const base = 120, haut = 100, yObj = base - objMin / max * haut;
     const barres = jours.map((j, i) => {
       const m = mins[i], x = 6 + i * 45, h = m / max * haut;
-      const coul = j === jour ? '#d3b4ff' : m >= objMin ? '#a9f0b6' : m >= objMin * .85 ? '#9fdcff' : '#ffe9a0';
+      const coul = j === jour ? '#AEF20A' : m >= objMin ? '#AEF20A' : m >= objMin * .85 ? '#9fdcff' : '#ffe9a0';
       return (m ? `<rect x="${x}" y="${(base - h).toFixed(1)}" width="30" height="${h.toFixed(1)}" rx="9" fill="${coul}"/>`
                : `<rect x="${x + 9}" y="${base - 3}" width="12" height="3" rx="1.5" fill="rgba(255,255,255,.25)"/>`)
-        + `<text x="${x + 15}" y="140" text-anchor="middle" font-size="11" fill="#cfc8ff">${court(j)}</text>`;
+        + `<text x="${x + 15}" y="140" text-anchor="middle" font-size="11" fill="#A6A6A2">${court(j)}</text>`;
     }).join('');
     const lib = 'Durée de sommeil des 7 derniers jours : ' + jours.map((j, i) => court(j) + ' ' + (mins[i] ? hm(mins[i]) : 'rien')).join(', ') + '. Objectif ' + hm(objMin) + '.';
     return `<svg viewBox="0 0 320 146" role="img" aria-label="${esc(lib)}">
@@ -181,10 +181,10 @@
     if (document.getElementById('css-sommeil')) return;
     const s = document.createElement('style'); s.id = 'css-sommeil';
     s.textContent = `
-body:has(.sm){background:#0b0a33 linear-gradient(180deg,#4a3b9a 0,#2a2073 240px,#120f4a 520px,#0b0a33 100%) no-repeat;color-scheme:dark}
-body:has(.sm) .retour{color:#cfc8ff}
+body:has(.sm){background:#000000 linear-gradient(180deg,#202020 0,#101010 240px,#0A0A0A 520px,#000000 100%) no-repeat;color-scheme:dark}
+body:has(.sm) .retour{color:#A6A6A2}
 .sm{color:#fff}
-.sm p{color:#cfc8ff}
+.sm p{color:#A6A6A2}
 .sm h1{margin:0}
 .sm h2{margin:22px 0 10px}
 .sm :focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -205,34 +205,34 @@ body:has(.sm) .retour{color:#cfc8ff}
 @media (prefers-reduced-motion:reduce){.sm-anneau .anime{animation:none}}
 .sm-heures{text-align:center;margin-bottom:6px}
 .sm-actions{display:flex;justify-content:center;gap:8px}
-.sm-lien{border:0;background:none;padding:12px 16px;min-height:44px;font-weight:600;color:#cfc8ff!important;text-decoration:underline}
+.sm-lien{border:0;background:none;padding:12px 16px;min-height:44px;font-weight:600;color:#A6A6A2!important;text-decoration:underline}
 .sm-lien.sup{color:#ff9a9a!important}
 .sm-jours{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .sm-jours button{border:0;background:rgba(255,255,255,.09);border-radius:16px;padding:8px 0;min-height:60px;text-align:center}
-.sm-jours small{display:block;font-size:.72rem;color:#cfc8ff}
-.sm-jours i{display:block;width:5px;height:5px;border-radius:50%;background:#b9a3ff;margin:3px auto 0}
-.sm-jours button[aria-pressed="true"]{background:#fff;color:#120f4a}
-.sm-jours button[aria-pressed="true"] small{color:#4a3b9a}
-.sm-jours button[aria-pressed="true"] i{background:#4a3b9a}
+.sm-jours small{display:block;font-size:.72rem;color:#A6A6A2}
+.sm-jours i{display:block;width:5px;height:5px;border-radius:50%;background:#AEF20A;margin:3px auto 0}
+.sm-jours button[aria-pressed="true"]{background:#fff;color:#0A0A0A}
+.sm-jours button[aria-pressed="true"] small{color:#202020}
+.sm-jours button[aria-pressed="true"] i{background:#202020}
 .sm-resume{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sm-mini{background:rgba(255,255,255,.08);border-radius:22px;padding:12px 14px;display:flex;gap:10px;align-items:center;min-width:0}
 .sm-mini .ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12)}
-.sm-mini small{display:block;color:#cfc8ff;font-size:.78rem;line-height:1.2}
+.sm-mini small{display:block;color:#A6A6A2;font-size:.78rem;line-height:1.2}
 .sm-mini strong{font-size:1.05rem}
 .sm-var{margin-left:6px;font-size:.78rem}
-.sm-var.h{color:#7ee0a0}.sm-var.b{color:#ff9a9a}
+.sm-var.h{color:#AEF20A}.sm-var.b{color:#ff9a9a}
 .sm-carte{background:rgba(255,255,255,.07);border-radius:26px;padding:14px 14px 8px}
 .sm-carte svg{display:block;width:100%;height:auto}
 .sm-leg{display:flex;align-items:center;gap:8px;font-size:.8rem;margin-bottom:6px}
 .sm-leg span{width:22px;border-top:2px dashed #ff9a7a}
-.sm-btn{display:block;width:100%;margin-top:18px;padding:15px;min-height:52px;border-radius:999px;border:0;background:#fff;color:#120f4a!important;font-weight:700;text-align:center}
+.sm-btn{display:block;width:100%;margin-top:18px;padding:15px;min-height:52px;border-radius:999px;border:0;background:#fff;color:#0A0A0A!important;font-weight:700;text-align:center}
 .sm-form{margin-top:18px;background:rgba(255,255,255,.08);border-radius:26px;padding:6px 16px 16px}
 .sm-form h2{margin-top:14px}
 .sm-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sm-q{margin:14px 0 6px;font-weight:600;color:#fff!important}
 .sm-notes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .sm-notes button{min-height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);font-weight:700}
-.sm-notes button[aria-pressed="true"]{background:#d3b4ff;border-color:#d3b4ff;color:#120f4a}
+.sm-notes button[aria-pressed="true"]{background:#AEF20A;border-color:#AEF20A;color:#0A0A0A}
 .sm-form .sm-lien{display:block;margin:6px auto 0}
 `;
     document.head.appendChild(s);

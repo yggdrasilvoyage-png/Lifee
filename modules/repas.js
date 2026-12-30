@@ -48,7 +48,7 @@ function dessiner(el) {
     <div class="rp-jours">${semaine()}</div>
     <div class="rp-haut"><div><small>Calories du jour</small><p><b>${fmtN(total)}</b> kcal</p>
       <label>Objectif <input id="rp-obj" type="number" min="500" inputmode="numeric" value="${objectif()}"></label></div>${anneau(total)}</div>
-    <div class="rp-macros">${[['p','Protéines','#9DC45F'],['g','Glucides','#FFAD33'],['l','Lipides','#2B46D4']].map(([c, t, k]) => `<div style="--c:${k}"><small>${t}</small><b>${fmtN(somme(duJour, c))} g</b></div>`).join('')}</div>
+    <div class="rp-macros">${[['p','Protéines','#AEF20A'],['g','Glucides','#AEF20A'],['l','Lipides','#151715']].map(([c, t, k]) => `<div style="--c:${k}"><small>${t}</small><b>${fmtN(somme(duJour, c))} g</b></div>`).join('')}</div>
     ${TYPES.map(([id, titre, emo]) => {
       const l = duJour.filter(x => x.type === id);
       return `<section class="rp-carte rp-${id}">
