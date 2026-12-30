@@ -91,3 +91,36 @@ nav a[aria-current="page"] .ico{color:#fff;background:linear-gradient(160deg,#FF
 
 .tuile.large{margin-bottom:12px}
 .retour{display:inline-block;color:var(--doux);font-weight:600;text-decoration:none;padding:6px 0 12px}
+
+/* ---- Repas ---- */
+.rp small{display:block;color:var(--doux);font-size:.8rem}
+.rp button{font:inherit;cursor:pointer;color:var(--encre)}
+.rp-jours{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}
+.rp-jours button{border:0;background:#fff;border-radius:999px;padding:8px 0}
+.rp-jours button[aria-pressed="true"]{background:#386C7E;color:#fff}
+.rp-jours button[aria-pressed="true"] small{color:#fff}
+.rp-haut{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rp-haut b{font-size:2.8rem;color:var(--encre);font-weight:600}
+.rp-haut label{font-size:.8rem;margin:0}
+.rp-haut input{width:88px;padding:4px 8px;margin-left:4px}
+.rp-anneau{flex:none;width:124px;height:124px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#386C7E calc(var(--part)*1%),#DCE8EA 0)}
+.rp-anneau.trop{background:var(--alerte)}
+.rp-anneau>div{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center}
+.rp-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.rp-macros div{background:#fff;border-radius:999px;padding:8px 14px;border-left:6px solid var(--c)}
+.rp-carte{border-radius:28px;padding:16px;margin-bottom:12px;background:#D8EDF3}
+.rp-midi{background:#E0E4F9}.rp-gouter{background:#FDEFD9}.rp-soir{background:#E7F2D9}
+.rp-l{display:flex;align-items:center;gap:12px}
+.rp-l>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.rp h2{margin:0}
+.rp-plat{margin-top:12px;padding-top:12px;border-top:1px solid rgba(20,33,61,.08)}
+.rp-rond{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:1.5rem;object-fit:cover}
+.rp-plus,.rp-sup{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#fff;font-size:1.5rem}
+.rp .rp-plus{background:#386C7E;color:#fff}
+.rp-form{margin-top:14px}
+.rp-puces{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.rp-puces button{white-space:nowrap;border:0;border-radius:999px;background:#fff;padding:8px 14px}
+.rp-4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rp-4 label{font-size:.75rem}.rp-4 input{padding:8px}
+.rp-photo{cursor:pointer}
+body:has(.rp){background:#F0F7F8}
