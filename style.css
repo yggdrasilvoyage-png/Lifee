@@ -171,3 +171,8 @@ body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
 #vue[data-page="habitude"],#vue[data-page="jeux"]{--voile:linear-gradient(rgba(10,12,14,.55),rgba(10,12,14,.25))}
 #vue[data-page="taches"] :is(.retour,h1,.date),#vue[data-page="repas"] :is(.retour,h1,.date){color:#151715;text-shadow:0 0 8px #fff,0 0 3px #fff}
 #vue[data-page="habitude"] :is(.retour,h1,.date),#vue[data-page="jeux"] :is(.retour,h1,.date){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#vue[data-page="sport"]{--ban:url(img/banniere-sport.jpg);--h:210px}
+#vue[data-page="seance"]{--ban:url(img/banniere-seance.jpg);--h:210px}
+#vue[data-page="sport"],#vue[data-page="seance"]{--voile:linear-gradient(rgba(10,12,14,.45),rgba(10,12,14,.05) 60%)}
+#vue[data-page="sport"] :is(.retour,h1),#vue[data-page="seance"] :is(.retour,h1){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#vue:is([data-page="sport"],[data-page="seance"]) .sp h1{margin-bottom:74px}

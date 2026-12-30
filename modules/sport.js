@@ -139,6 +139,7 @@ function seance() {
     ${cardio()}`;
 }
 function dessiner(el) {
+  el.dataset.page = onglet === 'seance' ? 'seance' : 'sport'; // une bannière par onglet (style.css)
   el.querySelector('.sp').innerHTML = `<h1>Sport</h1>
     <div class="sp-onglets">${[['accueil', 'Accueil'], ['seance', 'Séance']].map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === onglet}">${t}</button>`).join('')}</div>
     ${onglet === 'accueil' ? accueil() : seance()}`;
