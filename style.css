@@ -206,3 +206,24 @@ body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
 .lv label{display:block;margin-bottom:8px}.lv input,.lv textarea{width:100%;font:inherit;border:0;background:#fff;border-radius:14px;padding:11px 14px;color:#151715}
 .lv .lv-ajout{border:2px dashed #C5C9BD;border-radius:18px;padding:14px;text-align:center}.lv-ajout .lv-couv{margin:auto}
 .lv-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---- Objectifs, bilan, rappels, eau ---- */
+.pl-carte{background:#fff;color:#151715;border-radius:22px;padding:14px;margin:0 0 12px}
+.pl-carte small{display:block;color:#6E736B;font-size:.8rem}
+.pl-noir{background:#151715;color:#fff}.pl-noir small{color:#C9CCC5}
+.pl-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.pl-carte.pl-ligne{padding:14px}
+.pl-ligne input[type=number],.pl-ligne input[type=time]{width:110px;font:inherit;border:0;border-radius:12px;background:#F1F3ED;padding:8px}
+.pl-form input{width:100%;font:inherit;border:0;border-radius:12px;background:#F1F3ED;padding:11px;margin-bottom:8px}
+.pl-eau{margin:12px 0;position:relative;z-index:2}.pl-eau strong{font-size:1.4rem}
+.pl-boutons{display:flex;gap:8px}.pl-boutons button{flex:1;font:inherit;font-weight:600;border:0;border-radius:999px;padding:10px;background:#AEF20A;color:#151715}
+.pl-boutons button:last-child{background:#ECEEE8}
+.pl-bilan{display:block;text-align:center;text-decoration:none;margin-bottom:10px}
+.pf.esp .pf-photo{width:130px;height:130px;aspect-ratio:auto;border-radius:50%;margin:56px auto 14px}
+.pf.esp .pf-photo[hidden]{display:none}
+.pf.esp .pf-photo .pf-sans,.pf.esp .pf-photo .pf-choisir{font-size:.7rem;bottom:6px;padding:4px 8px}
+.pf.esp .pf-photo .pf-modif{top:auto;right:0;bottom:0}
+.pl-ligne label{display:flex;align-items:center;gap:10px;margin:0;flex:1}
+.pl-ligne input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:#151715}
+.pl-carte .pl-boutons button:not(:last-child){background:#AEF20A!important}
+.pf.esp .pf-feuille{margin-top:0;background:none}

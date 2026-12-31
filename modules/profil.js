@@ -133,6 +133,7 @@ body:has(.pf) .retour{display:none}
         el.querySelector('#rg-exp').onclick = exporter;
         el.querySelector('#rg-imp').onclick = () => el.querySelector('#rg-file').click();
         el.querySelector('#rg-file').onchange = e => e.target.files[0] && importer(e.target.files[0]);
+        window.ongletsReglages?.(el);
         el.querySelector('#rg-dev').onchange = e => { DB.data.reglages.devise = e.target.value.trim() || 'DA'; DB.enregistrer(); message('Devise enregistrée'); };
       }
       return;
