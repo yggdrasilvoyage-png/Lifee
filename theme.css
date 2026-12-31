@@ -1,0 +1,143 @@
+/* Mode sombre : s'applique quand <html data-theme="sombre"> (voir theme.js) */
+html[data-theme="sombre"]{color-scheme:dark;--fond:#0b0d17;--carte:#1d202b;--encre:#fff;--doux:#9ca2b2;--accent:#c2fb1f;--turquoise:#c2fb1f;--accent-clair:#2a2e3b;--trait:#2a2e3b;--alerte:#ff6b8b}
+html[data-theme="sombre"] body{background:#0b0d17;color:#fff}
+html[data-theme="sombre"] input,html[data-theme="sombre"] select,html[data-theme="sombre"] textarea{background:#1d202b;color:#fff}
+html[data-theme="sombre"] body input,html[data-theme="sombre"] body select{background-color:#1d202b}
+html[data-theme="sombre"] body .btn{color:#fff}
+html[data-theme="sombre"] body nav{background-color:#1d202b}
+html[data-theme="sombre"] body .mois button{background-color:#1d202b}
+html[data-theme="sombre"] body .tuile{background-color:#1d202b}
+html[data-theme="sombre"] body .rond{background-color:#272b38}
+html[data-theme="sombre"] body .rp-jours button{background-color:#1d202b}
+html[data-theme="sombre"] body .rp-anneau>div{background-color:#1d202b}
+html[data-theme="sombre"] body .rp-macros div{background-color:#1d202b}
+html[data-theme="sombre"] body .rp-carte{background-color:#232a16}
+html[data-theme="sombre"] body .rp-midi{background-color:#272b38}
+html[data-theme="sombre"] body .rp-gouter{background-color:#232a16}
+html[data-theme="sombre"] body .rp-soir{background-color:#232a16}
+html[data-theme="sombre"] body .rp-rond{background-color:#1d202b}
+html[data-theme="sombre"] body .rp-plus,html[data-theme="sombre"] body .rp-sup{background-color:#1d202b}
+html[data-theme="sombre"] body .rp-puces button{background-color:#1d202b}
+html[data-theme="sombre"] body .ac-btn{background-color:#1d202b}
+html[data-theme="sombre"] body .ac-resume{background-color:#1d202b}
+html[data-theme="sombre"] body .ac-duo div{background-color:#272b38}
+html[data-theme="sombre"] body .ac-raccourcis span{background-color:#1d202b}
+html[data-theme="sombre"] body .ac-op{background-color:#1d202b}
+html[data-theme="sombre"] body{background-color:#272b38}
+html[data-theme="sombre"] body .btn.second{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body nav a[aria-current="page"]{color:#fff}
+html[data-theme="sombre"] body:has(.sm) .sm-jours button[aria-pressed="true"] small,html[data-theme="sombre"] body:has(.sm) .sm-jours button.on small{color:#fff}
+html[data-theme="sombre"] body #vue[data-page="taches"] :is(.retour,h1,.date),html[data-theme="sombre"] body #vue[data-page="repas"] :is(.retour,h1,.date){color:#fff}
+html[data-theme="sombre"] body .aj-carte{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .aj-rond::before{background-color:#1d202b}
+html[data-theme="sombre"] body .aj-barres i{background-color:#272b38}
+html[data-theme="sombre"] body .lv-onglets{background-color:#272b38}
+html[data-theme="sombre"] body .lv-onglets button{color:#fff}
+html[data-theme="sombre"] body .lv-livre{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .lv-tube{background-color:#272b38}
+html[data-theme="sombre"] body .lv input,html[data-theme="sombre"] body .lv textarea{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .pl-carte{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .pl-ligne input[type=number],html[data-theme="sombre"] body .pl-ligne input[type=time]{background-color:#272b38}
+html[data-theme="sombre"] body .pl-form input{background-color:#272b38}
+html[data-theme="sombre"] body .pl-boutons button:last-child{background-color:#272b38}
+html[data-theme="sombre"] body .fin{background-color:#272b38}
+html[data-theme="sombre"] body .f-act button{background-color:#1d202b}
+html[data-theme="sombre"] body .f-panneau{background-color:#1d202b}
+html[data-theme="sombre"] body .f-pts i{background-color:#272b38}
+html[data-theme="sombre"] body .f-onglets{background-color:#1d202b}
+html[data-theme="sombre"] body .f-mois button{background-color:#1d202b}
+html[data-theme="sombre"] body .f-bilan{background-color:#1d202b}
+html[data-theme="sombre"] body .f-ligne{background-color:#1d202b}
+html[data-theme="sombre"] body .f-del button{background-color:#1d202b}
+html[data-theme="sombre"] body .f-voir{background-color:#1d202b}
+html[data-theme="sombre"] body .f-ajout{background-color:#1d202b}
+html[data-theme="sombre"] body .jx-modes{background-color:#272b38}
+html[data-theme="sombre"] body .jx-modes button{color:#fff}
+html[data-theme="sombre"] body .jx-jeu{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .jx-jeu img,html[data-theme="sombre"] body .jx-vide{background-color:#232a16}
+html[data-theme="sombre"] body .nt{background-color:#272b38;color:#fff}
+html[data-theme="sombre"] body .nt-cherche{background-color:#1d202b}
+html[data-theme="sombre"] body .nt-cherche input{color:#fff}
+html[data-theme="sombre"] body .nt-fab button{color:#fff}
+html[data-theme="sombre"] body .nt-fab .pt{background-color:#1d202b}
+html[data-theme="sombre"] body .nt-feuille{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .nt-feuille .act{color:#fff}
+html[data-theme="sombre"] body .pr-feuille{background-color:#1d202b}
+html[data-theme="sombre"] body .pr-l{background-color:#272b38}
+html[data-theme="sombre"] body .pr-l button:disabled{background-color:#272b38}
+html[data-theme="sombre"] body .pr-l .pr-tard{background-color:#272b38}
+html[data-theme="sombre"] body .pr-bilan div{background-color:#272b38}
+html[data-theme="sombre"] body .pr-grille i{background-color:#272b38}
+html[data-theme="sombre"] body .pf-rond{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .pf-sans{color:#fff}
+html[data-theme="sombre"] body .pf-stats div{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-puces span{background-color:#232a16;color:#fff}
+html[data-theme="sombre"] body .pf-puces.non span{background-color:#272b38;color:#fff}
+html[data-theme="sombre"] body .pf-lignes{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-actions .pf-save{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-reg{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-r input{background-color:#272b38}
+html[data-theme="sombre"] body .pf-photo .pf-choisir{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .sm-jours button[aria-pressed="true"]{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .sm-jours button[aria-pressed="true"] small{color:#fff}
+html[data-theme="sombre"] body .sm-btn{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body:has(.sp){color:#fff}
+html[data-theme="sombre"] body .sp button,html[data-theme="sombre"] body .sp-jeu button,html[data-theme="sombre"] body .sp input{color:#fff}
+html[data-theme="sombre"] body .sp button{background-color:#272b38}
+html[data-theme="sombre"] body .sp-onglets{background-color:#1d202b}
+html[data-theme="sombre"] body .sp-bloc{background-color:#1d202b}
+html[data-theme="sombre"] body .sp .sp-cal [aria-pressed=true] b{background-color:#272b38}
+html[data-theme="sombre"] body .sp-carte{background-color:#1d202b}
+html[data-theme="sombre"] body .sp-carte i{background-color:#272b38}
+html[data-theme="sombre"] body .sp-graph span{background-color:#272b38}
+html[data-theme="sombre"] body .sp .sp-choix button{background-color:#1d202b}
+html[data-theme="sombre"] body .sp .sp-choix button[aria-pressed=true]{background-color:#272b38}
+html[data-theme="sombre"] body .sp input{background-color:#272b38}
+html[data-theme="sombre"] body .sp-jeu{background-color:#272b38;color:#fff}
+html[data-theme="sombre"] body .sp-barres i{background-color:#272b38}
+html[data-theme="sombre"] body .sp-cmd button{background-color:#1d202b}
+html[data-theme="sombre"] body .sp select{background-color:#272b38;color:#fff}
+html[data-theme="sombre"] body .sp .sp-img{background-color:#1d202b}
+html[data-theme="sombre"] body .sp button.sp-bloc{background-color:#1d202b}
+html[data-theme="sombre"] body .sp .sp-go.sp-blanc{background-color:#1d202b}
+html[data-theme="sombre"] body .sp .sp-sortes button{background-color:#272b38}
+html[data-theme="sombre"] body .sp .sp-sortes button[aria-pressed=true]{background-color:#272b38}
+html[data-theme="sombre"] body .ta-ligne{background-color:#1d202b}
+html[data-theme="sombre"] body .ta-chk{background-color:#1d202b}
+html[data-theme="sombre"] body .ta-quand button{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-rond{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .pf-sans{color:#fff}
+html[data-theme="sombre"] body .pf-stats div{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-puces span{background-color:#232a16;color:#fff}
+html[data-theme="sombre"] body .pf-puces.non span{background-color:#272b38;color:#fff}
+html[data-theme="sombre"] body .pf-lignes{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-actions .pf-save{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-reg{background-color:#1d202b}
+html[data-theme="sombre"] body .pf-r input{background-color:#272b38}
+html[data-theme="sombre"] body .pf-photo .pf-choisir{background-color:#1d202b;color:#fff}
+html[data-theme="sombre"] body .fin{background:#0b0d17;--gris:#272b38;--lime2:#2b3318;--vert:#c2fb1f;color:#fff}
+html[data-theme="sombre"] body{background:#0b0d17}
+html[data-theme="sombre"] body .fin .th-lime,html[data-theme="sombre"] body .fin .th-lime *,html[data-theme="sombre"] body .fin .th-orange,html[data-theme="sombre"] body .fin .th-orange *{color:#151715}
+html[data-theme="sombre"] body [data-q]:not([aria-pressed="true"]){background:#2a2e3b;color:#fff;border-color:#2a2e3b}
+html[data-theme="sombre"] body .sp .sp-cal button[aria-pressed="true"],html[data-theme="sombre"] body .sp .sp-cal button[aria-pressed="true"] small{background:none;color:#fff}
+html[data-theme="sombre"] body .sp .sp-cal [aria-pressed="true"] b{background:#c2fb1f;color:#10140a}
+html[data-theme="sombre"] body [class*="puce"] button:not([aria-pressed="true"]),html[data-theme="sombre"] body [class*="choix"] button:not([aria-pressed="true"]),html[data-theme="sombre"] body [class^="tk"] button:not([aria-pressed="true"]):not(.btn){background:#2a2e3b;color:#fff;border-color:#2a2e3b}
+html[data-theme="sombre"] body #vue[data-page="taches"],html[data-theme="sombre"] body #vue[data-page="repas"]{--voile:linear-gradient(rgba(10,12,14,.6),rgba(10,12,14,.3))}
+html[data-theme="sombre"] body #vue:is([data-page="taches"],[data-page="repas"]) :is(.retour,h1,.date){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+html[data-theme="sombre"] body .pf:not(.esp) .pf-feuille{background:#0b0d17}
+html[data-theme="sombre"] body:has(.sm) .sm-btn{background:#c2fb1f;color:#10140a!important}
+html[data-theme="sombre"] body .sp .sp-cal button{background:none}
+html[data-theme="sombre"] body .sp .sp-cal b{color:#fff}
+html[data-theme="sombre"] body .sp .sp-cal .fait b,html[data-theme="sombre"] body .sp .sp-cal [aria-pressed="true"] b{background:#c2fb1f;color:#10140a}
+html[data-theme="sombre"] body svg text[fill="#151715"]{fill:#fff}
+html[data-theme="sombre"] body .sp [aria-current="date"],html[data-theme="sombre"] body .sp .auj{color:#10140a}
+html[data-theme="sombre"] body .btn,html[data-theme="sombre"] body button[aria-pressed="true"],html[data-theme="sombre"] body [aria-pressed="true"] small{color:#10140a}
+html[data-theme="sombre"] body button[aria-pressed="true"]{background:#c2fb1f}
+html[data-theme="sombre"] body .btn.second{color:#fff}
+html[data-theme="sombre"] body nav{background:#171a26;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+html[data-theme="sombre"] body nav a{color:#777c8c}
+html[data-theme="sombre"] body nav a[aria-current="page"] .ico{background:#c2fb1f;color:#10140a;box-shadow:none}
+html[data-theme="sombre"] body .rp-anneau{background:conic-gradient(#c2fb1f calc(var(--part)*1%),#2a2e3b 0)}
+html[data-theme="sombre"] body .ac-btn i{border-color:#1d202b}
+html[data-theme="sombre"] body svg [stroke="#ECEEE8"],html[data-theme="sombre"] body svg [stroke="#eceee8"]{stroke:#2a2e3b}
+html[data-theme="sombre"] body svg [stroke="#151715"],html[data-theme="sombre"] body svg [stroke="#141414"]{stroke:#fff}
