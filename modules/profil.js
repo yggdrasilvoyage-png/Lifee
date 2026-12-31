@@ -93,7 +93,8 @@ body:has(.pf) .retour{display:none}
       <label class="pf-r" for="rg-dev"><span class="rond"><b>${esc((DB.data.reglages.devise || 'DA').slice(0, 3))}</b></span><span><strong>Devise</strong></span>
         <input id="rg-dev" value="${esc(DB.data.reglages.devise || 'DA')}" maxlength="6" autocomplete="off"></label>
       <input type="file" id="rg-file" accept="application/json,.json" hidden>
-    </div>`;
+    </div>
+    <p style="text-align:center;color:var(--doux);font-size:.8rem;margin:28px 0 8px"><strong>Application créée par Islam Slimani</strong><br>© 2026 Islam Slimani. Tous droits réservés.</p>`;
   }
 
   function afficher(el, reg) {

@@ -189,3 +189,20 @@ body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
 .aj-rond{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:conic-gradient(#AEF20A calc(var(--p)*1%),#ECEEE8 0);position:relative;font-size:1.2rem}
 .aj-rond::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}.aj-rond span{position:relative}
 .aj-barres{display:flex;align-items:flex-end;gap:5px;height:52px}.aj-barres i{flex:1;border-radius:4px;background:#E3E6DE}
+
+/* ---- Cartes photo (Bien-être, Personnel) ---- */
+.hp-carte{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:134px;border-radius:26px;margin-bottom:12px;padding:16px 18px;color:#fff;text-decoration:none;background-size:cover;background-position:center}
+.hp-carte small{font-size:.8rem;opacity:.9}.hp-carte b{font-size:1.6rem;overflow-wrap:anywhere}
+.hp-carte span{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;background:#AEF20A;color:#151715;display:grid;place-items:center;font-size:1.5rem}
+/* ---- Livres ---- */
+.lv-onglets{display:flex;background:#ECEEE8;border-radius:999px;padding:4px;margin-bottom:12px}
+.lv-onglets button{flex:1;font:inherit;font-weight:600;border:0;border-radius:999px;background:none;color:#151715;padding:9px}
+.lv-onglets button[aria-pressed="true"]{background:#151715;color:#fff}
+.lv-livre{display:flex;gap:14px;width:100%;text-align:left;font:inherit;border:0;background:#fff;color:#151715;border-radius:22px;padding:12px;margin-bottom:10px}
+.lv-livre>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}.lv-livre small{display:block;color:#6E736B}
+.lv-couv{flex:none;display:block;width:74px;height:110px;border-radius:8px;object-fit:cover;background:#2a6f77;color:#fff;font-size:.7rem;font-weight:700;padding:0;overflow:hidden;overflow-wrap:anywhere}
+.lv-tube{height:18px;border-radius:999px;background:#E3E6DE;margin:10px 0 6px;overflow:hidden}
+.lv-tube i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#8FD000,#AEF20A);transition:width .4s}
+.lv label{display:block;margin-bottom:8px}.lv input,.lv textarea{width:100%;font:inherit;border:0;background:#fff;border-radius:14px;padding:11px 14px;color:#151715}
+.lv .lv-ajout{border:2px dashed #C5C9BD;border-radius:18px;padding:14px;text-align:center}.lv-ajout .lv-couv{margin:auto}
+.lv-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}

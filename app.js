@@ -111,6 +111,15 @@ function hub(el, titre, intro, items) {
     `<a class="tuile large" href="#${i.id}"><span class="rond">${icone(i.id)}</span><div class="txt"><strong>${esc(i.titre)}</strong><small>${esc(i.sous)}</small></div>${CHEVRON}</a>`).join('');
 }
 
+/* --- Page-carrefour en grandes cartes photo ({id, titre, valeur, sous, image}) --- */
+function hubPhotos(el, titre, intro, items) {
+  el.innerHTML = `<h1>${esc(titre)}</h1><p class="date">${esc(intro)}</p>` + items.map(i =>
+    `<a class="hp-carte" href="#${i.id}" style="background-image:linear-gradient(90deg,#000c 20%,#0002),url(img/${i.image}.jpg)"><span aria-hidden="true">›</span><small>${esc(i.titre)}</small><b>${esc(i.valeur)}</b><small>${esc(i.sous)}</small></a>`).join('');
+}
+const duJourDe = liste => DB.liste(liste).filter(x => x.date === aujourdhui());
+const totalDe = (l, c) => l.reduce((s, x) => s + (Number(x[c]) || 0), 0);
+const enHeures = m => m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + 'h' + String(Math.round(m % 60)).padStart(2, '0');
+
 /* --- Module Accueil : tableau de bord --- */
 const fmtN = n => Math.round(n).toLocaleString('fr-FR');
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
