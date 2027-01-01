@@ -16,7 +16,15 @@
   };
   const tri = (a, b) => a.date.localeCompare(b.date) || (a.heure || '99:99').localeCompare(b.heure || '99:99') || a.id - b.id;
   const liste = () => DB.liste('taches');
-  const basculer = id => { const t = liste().find(x => x.id == id); if (t) { t.fait = !t.fait; DB.enregistrer(); } };
+  const basculer = id => { const t = liste().find(x => x.id == id); if (!t) return;
+    t.fait = !t.fait;
+    if (t.fait && t.rep && !t.suite) {
+      const pas = t.rep === 'jour' ? 1 : 7, d = new Date(t.date + 'T12:00');
+      do d.setDate(d.getDate() + pas); while (loc(d) < aujourdhui());
+      t.suite = true;
+      liste().push({ ...t, id: Date.now(), date: loc(d), fait: false, suite: false, sous: (t.sous || []).map(x => ({ t: x.t, ok: false })) });
+    }
+    DB.enregistrer(); };
 
   function rangee(t, page) {
     const retard = !t.fait && t.date < aujourdhui();
@@ -39,53 +47,72 @@
   window.tachesAccueilBrancher = el => el.querySelectorAll('.ta-bloc .ta-chk').forEach(b => b.onclick = () => { basculer(b.dataset.tid); naviguer(); });
 
   /* --- page Tâches --- */
-  let quand = 'demain', brouillon = { titre: '', heure: '', date: '' };
+  const CATS = { Travail: '#d6ecf7', Maison: '#fde3cc', Santé: '#e9f1c4', Routine: '#eadcf5', Autre: '#e6eaed' };
+  let jour = null, ouvert = false;
+  const decale = (j, n) => { const d = new Date(j + 'T12:00'); d.setDate(d.getDate() + n); return loc(d); };
+  function carte(t) {
+    const infos = [t.date < aujourdhui() && !t.fait ? 'En retard' : '', t.heure, t.rep ? (t.rep === 'jour' ? 'Chaque jour' : 'Chaque semaine') : ''].filter(Boolean).join(' · ');
+    return `<div class="ta-ligne ${t.fait ? 'fait' : ''}"><button type="button" class="ta-chk" data-tid="${t.id}" aria-label="Cocher : ${esc(t.titre)}">${t.fait ? COCHE : ''}</button>
+      <div class="ta-t"><strong>${esc(t.titre)}</strong><small>${esc(infos)}</small>
+        ${(t.sous || []).map((x, k) => `<button type="button" class="ta-sous" data-sid="${t.id}" data-k="${k}" aria-pressed="${x.ok}">${x.ok ? '☑' : '☐'} ${esc(x.t)}</button>`).join('')}
+        ${t.cat ? `<em style="background:${CATS[t.cat] || CATS.Autre}">${esc(t.cat)}</em>` : ''}</div>
+      <button type="button" class="ta-x ${t.prio ? 'on' : ''}" data-pid="${t.id}" aria-label="Priorité du jour" aria-pressed="${!!t.prio}">★</button>
+      <button type="button" class="ta-x" data-xid="${t.id}" aria-label="Supprimer : ${esc(t.titre)}">${CROIX}</button></div>`;
+  }
   function afficher(el) {
     css();
-    const h = aujourdhui(), l = liste().slice().sort(tri);
-    const a = l.filter(t => !t.fait), faites = l.filter(t => t.fait).sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id).slice(0, 20);
-    const bloc = (titre, arr) => arr.length ? `<h2>${esc(titre)} <small>${arr.length}</small></h2>` + arr.map(t => rangee(t, true)).join('') : '';
-    let sections = bloc('En retard', a.filter(t => t.date < h)) + bloc('Aujourd’hui', a.filter(t => t.date === h)) + bloc('Demain', a.filter(t => t.date === plusJ(1)));
-    const tard = a.filter(t => t.date > plusJ(1));
-    [...new Set(tard.map(t => t.date))].forEach(d => { sections += bloc(jourLib(d), tard.filter(t => t.date === d)); });
-    if (!a.length) sections = '<div class="carte vide"><p>Rien de prévu. Note ce que tu veux faire demain ci-dessus.</p></div>';
-    el.innerHTML = `<div class="ta-page"><h1>Tâches</h1><p class="date">${esc(dateLongue(new Date()))}</p>
-      <div class="carte ta-ajout">
-        <input id="ta-titre" placeholder="Que faut-il faire ?" maxlength="80" autocomplete="off" value="${esc(brouillon.titre)}" aria-label="Nouvelle tâche">
-        <div class="ta-quand" role="group" aria-label="Pour quand">${[['auj', 'Aujourd’hui'], ['demain', 'Demain'], ['autre', 'Autre date']].map(([v, t]) => `<button type="button" data-q="${v}" class="${quand === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-        ${quand === 'autre' ? `<input type="date" id="ta-date" value="${esc(brouillon.date || plusJ(2))}" aria-label="Date">` : ''}
-        <label for="ta-heure">Heure (facultatif)</label><input type="time" id="ta-heure" value="${esc(brouillon.heure)}">
-        <button type="button" class="btn" id="ta-ajouter">Ajouter</button>
-      </div>
-      ${sections}
-      ${faites.length ? `<details class="ta-faites"><summary>Terminées (${faites.length})</summary>${faites.map(t => rangee(t, true)).join('')}<button type="button" class="btn second" id="ta-eff">Effacer les terminées</button></details>` : ''}</div>`;
+    const h = aujourdhui();
+    jour = jour || h;
+    const l = liste().slice().sort(tri), duJour = l.filter(t => t.date === jour), faites = duJour.filter(t => t.fait).length;
+    const retard = l.filter(t => !t.fait && t.date < h);
+    const lundi = decale(jour, -((new Date(jour + 'T12:00').getDay() + 6) % 7));
+    const bloc = (titre, arr) => arr.length ? `<h2>${titre}</h2>` + arr.map(carte).join('') : '';
+    const reste = duJour.filter(t => !t.prio);
+    el.innerHTML = `<div class="ta-page"><h1>Tâches</h1>
+      <div class="carte"><div class="ta-mois"><button type="button" data-sem="-7" aria-label="Semaine précédente">‹</button><strong>${cap(new Date(jour + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</strong><button type="button" data-sem="7" aria-label="Semaine suivante">›</button></div>
+        <div class="ta-sem">${[0, 1, 2, 3, 4, 5, 6].map(n => { const j = decale(lundi, n), d = new Date(j + 'T12:00'); return `<button type="button" data-j="${j}" aria-pressed="${j === jour}" class="${l.some(t => t.date === j && !t.fait) ? 'plein' : ''}"><small>${d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b></button>`; }).join('')}</div></div>
+      <div class="carte ta-prog"><div class="ta-rond" style="--p:${duJour.length ? faites / duJour.length * 100 : 0}%"><b>${faites}/${duJour.length}</b></div><div><strong>${esc(jourLib(jour))}</strong><small>${!duJour.length ? 'Rien de prévu' : faites === duJour.length ? 'Tout est fait, bravo !' : 'Encore ' + (duJour.length - faites) + ' à faire'}</small></div></div>
+      ${jour === h && retard.length ? `<button type="button" class="btn second" id="ta-rep">Reporter ${retard.length} tâche(s) en retard à aujourd’hui</button>${retard.map(carte).join('')}` : ''}
+      ${bloc('⭐ Priorité du jour', duJour.filter(t => t.prio))}
+      ${bloc('Matin', reste.filter(t => t.heure && t.heure < '12:00'))}
+      ${bloc('Après-midi et soir', reste.filter(t => t.heure >= '12:00'))}
+      ${bloc('Dans la journée', reste.filter(t => !t.heure))}
+      <details class="carte ta-ajout" ${ouvert ? 'open' : ''}><summary>＋ Nouvelle tâche</summary>
+        <form><input name="titre" placeholder="Que faut-il faire ?" maxlength="80" required aria-label="Tâche">
+        <input name="date" type="date" value="${jour}" required aria-label="Date"><input name="heure" type="time" aria-label="Heure (facultatif)">
+        <select name="cat" aria-label="Catégorie"><option value="">Sans catégorie</option>${Object.keys(CATS).map(c => `<option>${c}</option>`).join('')}</select>
+        <select name="rep" aria-label="Répétition"><option value="">Une seule fois</option><option value="jour">Chaque jour</option><option value="semaine">Chaque semaine</option></select>
+        <input name="sous" placeholder="Sous-tâches, séparées par des virgules" aria-label="Sous-tâches">
+        <label><input type="checkbox" name="prio"> Priorité du jour</label><button class="btn">Ajouter</button></form></details></div>`;
 
-    const lire = () => { brouillon.titre = el.querySelector('#ta-titre').value; brouillon.heure = el.querySelector('#ta-heure').value; const d = el.querySelector('#ta-date'); if (d) brouillon.date = d.value; };
-    el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { lire(); quand = b.dataset.q; afficher(el); });
-    const ajouter = () => {
-      lire();
-      const titre = brouillon.titre.trim();
+    const maj = () => { DB.enregistrer(); afficher(el); };
+    const trouve = id => liste().find(t => t.id == id);
+    const prioriser = t => liste().forEach(x => { if (x.date === t.date && x !== t) x.prio = false; });
+    el.querySelector('.ta-ajout').ontoggle = e => { ouvert = e.target.open; };
+    el.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const f = e.target.elements, titre = f.titre.value.trim();
       if (!titre) return message('Écris la tâche.');
-      const date = quand === 'auj' ? aujourdhui() : quand === 'demain' ? plusJ(1) : brouillon.date;
-      if (!date) return message('Choisis une date.');
-      liste().push({ id: Date.now(), titre, date, heure: brouillon.heure, fait: false });
-      if (!DB.enregistrer()) return;
-      brouillon = { titre: '', heure: '', date: '' };
-      message('Tâche ajoutée');
-      afficher(el);
-      el.querySelector('#ta-titre').focus({ preventScroll: true });
+      const t = { id: Date.now(), titre, date: f.date.value, heure: f.heure.value, cat: f.cat.value, rep: f.rep.value, prio: f.prio.checked, fait: false,
+        sous: f.sous.value.split(',').map(x => x.trim()).filter(Boolean).map(x => ({ t: x, ok: false })) };
+      liste().push(t); if (t.prio) prioriser(t);
+      jour = t.date; ouvert = false; message('Tâche ajoutée'); maj();
     };
-    el.querySelector('#ta-ajouter').onclick = ajouter;
-    el.querySelector('#ta-titre').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } };
-    el.querySelectorAll('.ta-chk').forEach(b => b.onclick = () => { basculer(b.dataset.tid); afficher(el); });
-    el.querySelectorAll('.ta-x').forEach(b => b.onclick = () => {
-      if (!confirm('Supprimer cette tâche ?')) return;
-      const l2 = liste(); l2.splice(l2.findIndex(t => t.id == b.dataset.xid), 1); DB.enregistrer(); afficher(el);
-    });
-    el.querySelector('#ta-eff')?.addEventListener('click', () => {
-      if (!confirm('Effacer toutes les tâches terminées ?')) return;
-      DB.data.taches = liste().filter(t => !t.fait); DB.enregistrer(); afficher(el);
-    });
+    el.firstElementChild.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const d = b.dataset;
+      if (d.j) { jour = d.j; afficher(el); }
+      else if (d.sem) { jour = decale(jour, +d.sem); afficher(el); }
+      else if (d.tid) { basculer(d.tid); afficher(el); }
+      else if (d.sid) { const x = trouve(d.sid).sous[d.k]; x.ok = !x.ok; maj(); }
+      else if (d.pid) { const t = trouve(d.pid); t.prio = !t.prio; if (t.prio) prioriser(t); maj(); }
+      else if (b.id === 'ta-rep') { retard.forEach(t => { trouve(t.id).date = h; }); maj(); }
+      else if (d.xid) {
+        const t = trouve(d.xid);
+        if (!confirm(t.rep && !t.fait ? 'Supprimer et arrêter la répétition ?' : 'Supprimer cette tâche ?')) return;
+        liste().splice(liste().indexOf(t), 1); maj();
+      }
+    };
   }
 
   function css() {
@@ -109,6 +136,21 @@
 .ta-bloc h2{margin:0 0 8px}.ta-bloc header a{color:var(--doux);font-weight:600;font-size:.9rem;text-decoration:none}
 .ta-vide,.ta-plus{padding:6px 4px}
 .ta-demain{display:flex;justify-content:space-between;align-items:center;color:var(--doux);text-decoration:none;font-weight:600;padding:8px 4px}
+
+.ta-page button{font-family:inherit;color:inherit}
+.ta-page .ta-chk{color:#fff}
+.ta-page .carte{margin-bottom:10px}
+.ta-mois{display:flex;justify-content:space-between;align-items:center}.ta-mois button{border:0;border-radius:50%;width:36px;height:36px;background:#eef2f4}
+.ta-sem{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}.ta-sem button{border:0;background:none;padding:0;text-align:center}
+.ta-sem small{display:block;color:var(--doux)}.ta-sem b{display:grid;place-items:center;width:34px;height:34px;margin:4px auto 0;border-radius:50%}
+.ta-sem .plein b{background:#d3e58a}.ta-sem [aria-pressed=true] b{background:#93d3ea}
+.ta-prog{display:flex;align-items:center;gap:14px}.ta-prog small{display:block;color:var(--doux)}
+.ta-rond{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#10cfb0 var(--p),#e6eaed 0)}
+.ta-rond b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#fff}
+.ta-page .ta-sous{display:block;border:0;background:none;padding:4px 0;text-align:left}
+.ta-t em{display:inline-block;font-style:normal;font-size:.75rem;border-radius:99px;padding:2px 10px;margin-top:4px}
+.ta-page .ta-x.on{color:#e8a317}.ta-page #ta-rep{width:100%;margin-bottom:8px}
+.ta-ajout summary{font-weight:700;cursor:pointer}.ta-ajout form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 `;
     document.head.appendChild(s);
   }
