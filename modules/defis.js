@@ -91,7 +91,7 @@
 .df progress{width:100%;accent-color:#10cfb0}
 .df-badges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.df-badges span{font-size:1.8rem}.df-badges .non{opacity:.3;filter:grayscale(1)}
 .df-fen{margin:auto;border:0;border-radius:28px;padding:12px;width:min(340px,90vw);background:#eef2f4;color:#16191d;text-align:center}.df-fen::backdrop{background:#0008}
-.pr-haut .pr-defi{position:absolute;right:18px;top:18px;border:1px solid #fff;border-radius:99px;background:#0004;color:#fff;font:700 .8rem inherit;padding:8px 10px;cursor:pointer}
+.pr-haut .pr-defi{position:absolute;right:18px;top:18px;border:0;border-radius:99px;background:#fff;color:#16191d;text-shadow:none;box-shadow:0 2px 10px #0006;z-index:2;font:700 .8rem inherit;padding:8px 10px;cursor:pointer}
 </style>`);
   registerModule({ id: 'defis', titre: 'Défis', parent: 'bienetre', ordre: 33, afficher: page });
 })();
