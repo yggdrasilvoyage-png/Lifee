@@ -227,3 +227,8 @@ body:has(.sm) .sm-rond{background:#1c1c1c;color:#fff}
 .pl-ligne input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:#151715}
 .pl-carte .pl-boutons button:not(:last-child){background:#AEF20A!important}
 .pf.esp .pf-feuille{margin-top:0;background:none}
+
+/* ---- Pas ---- */
+.pas-gros{display:block;text-decoration:none}.pas-gros strong{display:block;font-size:2.4rem}.pas-gros strong span{font-size:1rem;color:#6E736B;font-weight:400}
+.pas-ligne{display:grid;grid-template-columns:92px 1fr 56px;gap:8px;align-items:center;padding:4px 0}.pas-ligne b{text-align:right;font-size:.85rem}
+.pas-ligne span{height:10px;border-radius:9px;background:#ECEEE8;overflow:hidden}.pas-ligne i{display:block;height:100%;background:#AEF20A;border-radius:9px}

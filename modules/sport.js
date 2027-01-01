@@ -71,7 +71,7 @@ function accueil() {
       <div class="sp-cal">${sem.map(j => `<button data-j="${j}" aria-pressed="${j === jour}" class="${du(j).length ? 'fait' : ''}"><small>${court(j)}</small><b>${date(j).getDate()}</b></button>`).join('')}</div>
     </section>
     <h2>${jour === aujourdhui() ? 'Aujourd’hui' : date(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-    <div class="sp-cartes">${carte('👟', somme(l, 'pas').toLocaleString('fr-FR'), 'pas')}${carte('🔥', somme(l, 'kcal'), 'kcal brûlées')}${carte('⏱️', hm(somme(l, 'sec')), 'de sport')}</div>
+    <div class="sp-cartes">${carte('👟', (window.pasDu ? pasDu(jour) : somme(l, 'pas')).toLocaleString('fr-FR'), 'pas')}${carte('🔥', somme(l, 'kcal'), 'kcal brûlées')}${carte('⏱️', hm(somme(l, 'sec')), 'de sport')}</div>
     <section class="sp-bloc">
       <div class="sp-tete"><h2>Durée par jour</h2><strong>${hm(secs.reduce((a, b) => a + b, 0))}</strong></div>
       <div class="sp-graph">${sem.map((j, i) => `<button data-j="${j}" aria-pressed="${j === jour}" aria-label="${court(j)} : ${hm(secs[i])}"><em>${secs[i] ? Math.round(secs[i] / 60) : ''}</em><span><u style="height:${secs[i] / max * 100}%"></u></span><small>${court(j)}</small></button>`).join('')}</div>

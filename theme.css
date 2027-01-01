@@ -141,3 +141,4 @@ html[data-theme="sombre"] body .rp-anneau{background:conic-gradient(#c2fb1f calc
 html[data-theme="sombre"] body .ac-btn i{border-color:#1d202b}
 html[data-theme="sombre"] body svg [stroke="#ECEEE8"],html[data-theme="sombre"] body svg [stroke="#eceee8"]{stroke:#2a2e3b}
 html[data-theme="sombre"] body svg [stroke="#151715"],html[data-theme="sombre"] body svg [stroke="#141414"]{stroke:#fff}
+html[data-theme="sombre"] body .pas-ligne span{background:#2a2e3b}
