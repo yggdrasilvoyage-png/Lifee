@@ -84,8 +84,11 @@
       /* ta journée : tâches du jour, 5 prières et 1 défi */
       const taches = DB.liste('taches').filter(t => t.date === h), faites = taches.filter(t => t.fait).length;
       const prieres = Math.min(5, new Set(DB.liste('priere').filter(x => x.date === h).map(x => x.p)).size);
-      const fait = faites + prieres + (e.hist.some(x => x.d === h) ? 1 : 0), total = taches.length + 6, pc = Math.round(fait / total * 100);
-      jour.innerHTML = `<i style="--p:${pc}%"><b>${pc}%</b></i><div><strong>Ta journée</strong><small>${fait === total ? 'Tout est fait, bravo !' : 'Encore ' + (total - fait) + ' à faire'}</small><small>Tâches ${faites}/${taches.length} · Prières ${prieres}/5</small></div>`;
+      const pas = window.pasDu ? pasDu(h) : 0, butPas = Number(DB.data.reglages.objectifPas) || 8000;
+      const anneau = (v, c, r) => { const L = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="11"/>${v > 0 ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${L * Math.min(1, v)} ${L}" transform="rotate(-90 60 60)"/>` : ''}`; };
+      const ligne = (c, t, v) => `<div><small style="color:${c}">${t}</small><strong>${v}</strong></div>`;
+      jour.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">${anneau(prieres / 5, '#34c759', 52)}${anneau(taches.length ? faites / taches.length : 0, '#007aff', 38)}${anneau(pas / butPas, '#ff9500', 24)}</svg>
+        <div>${ligne('#248a3d', 'Prières', prieres + ' / 5')}${ligne('#007aff', 'Tâches', faites + ' / ' + taches.length)}${ligne('#c93400', 'Pas', pas.toLocaleString('fr-FR'))}</div>`;
     };
     petit.onclick = ev => { if (agir(ev)) dessine(); };
     dessine();
@@ -107,10 +110,12 @@
 .df-mini{display:flex;align-items:center;gap:10px;background:#fff;color:#16191d;border-radius:18px;padding:10px 12px;margin:10px 0}
 .df-mini>span{font-size:1.5rem}.df-mini div{flex:1;min-width:0}.df-mini small{display:block;color:#59636b;font-size:.72rem}.df-mini b{display:block;font-size:.85rem;line-height:1.25}
 .df .df-fait,.df .df-non{width:auto;flex:none;padding:8px 11px;font-size:.8rem}.df .df-fait{background:#aef20c;color:#16191d;font-weight:700}.df .df-non{background:#f0f2ec;color:#16191d}
-.df-jour{display:flex;align-items:center;gap:16px;background:#16191d;color:#fff;border-radius:24px;padding:18px;margin:12px 0;text-decoration:none}
-.df-jour i{flex:none;width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:conic-gradient(#aef20c var(--p),#3a3f44 0)}
-.df-jour i b{width:70px;height:70px;border-radius:50%;background:#16191d;display:grid;place-items:center;font-size:1.35rem}
-.df-jour strong,.df-jour small{display:block}.df-jour small{color:#c3c7c0}
+.df-jour{display:flex;align-items:center;gap:22px;background:#fff;color:#1c1c1e;border-radius:28px;padding:18px;margin:12px 0;text-decoration:none}
+.df-jour svg{width:132px;height:132px;flex:none}.df-jour small{display:block;font-weight:700}.df-jour strong{display:block;font-size:1.2rem;margin-bottom:6px}
+html[data-theme="sombre"] .df-mini,html[data-theme="sombre"] .df-jour,html[data-theme="sombre"] .df-carte{background:#1d202b;color:#fff}
+html[data-theme="sombre"] .df-mini small,html[data-theme="sombre"] .df-carte small,html[data-theme="sombre"] .df-carte p,html[data-theme="sombre"] .df .df-passe{color:#9ca2b2}
+html[data-theme="sombre"] .df .df-non{background:#272b38;color:#fff}
+html[data-theme="sombre"] .df-carte .df-ok{background:#c2fb1f;color:#151715}
 </style>`);
   registerModule({ id: 'defis', titre: 'Défis', parent: 'bienetre', ordre: 33, afficher: page });
 })();
