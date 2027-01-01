@@ -75,12 +75,24 @@
   const accueil = modules.find(m => m.id === 'accueil'), avant = accueil.afficher;
   accueil.afficher = el => {
     avant(el);
-    const boite = document.createElement('div'); boite.className = 'df';
-    const dessine = () => { boite.innerHTML = carte('n'); };
-    boite.onclick = ev => { if (agir(ev)) dessine(); };
+    const petit = document.createElement('div'), jour = document.createElement('a');
+    petit.className = 'df df-mini'; jour.className = 'df-jour'; jour.href = '#taches';
+    const dessine = () => {
+      const e = etat('n'), [c, texte] = N[e.cur], [ico, , p] = TYPES[c], h = aujourdhui();
+      petit.innerHTML = `<span>${ico}</span><div><small>Défi du jour · +${p}</small><b>${texte}</b></div>
+        <button class="df-non" data-df="passe" data-k="n" aria-label="Passer ce défi">↻</button><button class="df-fait" data-df="ok" data-k="n">Fait ✓</button>`;
+      /* ta journée : tâches du jour, 5 prières et 1 défi */
+      const taches = DB.liste('taches').filter(t => t.date === h), faites = taches.filter(t => t.fait).length;
+      const prieres = Math.min(5, new Set(DB.liste('priere').filter(x => x.date === h).map(x => x.p)).size);
+      const fait = faites + prieres + (e.hist.some(x => x.d === h) ? 1 : 0), total = taches.length + 6, pc = Math.round(fait / total * 100);
+      jour.innerHTML = `<i style="--p:${pc}%"><b>${pc}%</b></i><div><strong>Ta journée</strong><small>${fait === total ? 'Tout est fait, bravo !' : 'Encore ' + (total - fait) + ' à faire'}</small><small>Tâches ${faites}/${taches.length} · Prières ${prieres}/5</small></div>`;
+    };
+    petit.onclick = ev => { if (agir(ev)) dessine(); };
     dessine();
-    const haut = el.querySelector('.ac-haut');
-    if (haut) haut.after(boite); else el.prepend(boite);
+    el.querySelector('.ac-raccourcis')?.remove();
+    const haut = el.querySelector('.ac-haut'), resume = el.querySelector('.ac-resume');
+    if (haut) haut.after(petit); else el.prepend(petit);
+    (resume || petit).after(jour);
   };
 
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -92,6 +104,13 @@
 .df-badges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.df-badges span{font-size:1.8rem}.df-badges .non{opacity:.3;filter:grayscale(1)}
 .df-fen{margin:auto;border:0;border-radius:28px;padding:12px;width:min(340px,90vw);background:#eef2f4;color:#16191d;text-align:center}.df-fen::backdrop{background:#0008}
 .pr-haut .pr-defi{position:absolute;right:18px;top:18px;border:0;border-radius:99px;background:#fff;color:#16191d;text-shadow:none;box-shadow:0 2px 10px #0006;z-index:2;font:700 .8rem inherit;padding:8px 10px;cursor:pointer}
+.df-mini{display:flex;align-items:center;gap:10px;background:#fff;color:#16191d;border-radius:18px;padding:10px 12px;margin:10px 0}
+.df-mini>span{font-size:1.5rem}.df-mini div{flex:1;min-width:0}.df-mini small{display:block;color:#59636b;font-size:.72rem}.df-mini b{display:block;font-size:.85rem;line-height:1.25}
+.df .df-fait,.df .df-non{width:auto;flex:none;padding:8px 11px;font-size:.8rem}.df .df-fait{background:#aef20c;color:#16191d;font-weight:700}.df .df-non{background:#f0f2ec;color:#16191d}
+.df-jour{display:flex;align-items:center;gap:16px;background:#16191d;color:#fff;border-radius:24px;padding:18px;margin:12px 0;text-decoration:none}
+.df-jour i{flex:none;width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:conic-gradient(#aef20c var(--p),#3a3f44 0)}
+.df-jour i b{width:70px;height:70px;border-radius:50%;background:#16191d;display:grid;place-items:center;font-size:1.35rem}
+.df-jour strong,.df-jour small{display:block}.df-jour small{color:#c3c7c0}
 </style>`);
   registerModule({ id: 'defis', titre: 'Défis', parent: 'bienetre', ordre: 33, afficher: page });
 })();
