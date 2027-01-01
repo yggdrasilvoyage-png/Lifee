@@ -81,7 +81,7 @@ function accueil() {
 }
 const ZONES = { upper_legs: 'Cuisses et fessiers', back: 'Dos', core: 'Abdos', shoulders: 'Épaules', upper_arms: 'Bras', chest: 'Pectoraux', full_body: 'Corps entier', lower_legs: 'Mollets', lower_arms: 'Avant-bras' };
 const MATOS = { aucun: 'Sans matériel', dumbbell: 'Haltères', barbell: 'Barre', kettlebell: 'Kettlebell', cable: 'Poulie', resistance_band: 'Élastique', pull_up_bar: 'Barre de traction', autre: 'Autre matériel' };
-let mode = null, brouillon = null, zone = '', matos = '', cherche = '';
+let brouillon = null, zone = '', matos = '', cherche = '';
 /* un exercice : indice dans EXOS (base RepDB) ou code d'une ancienne illustration */
 const ANCIENS = Object.fromEntries(SEANCES.flatMap(s => s.ex.map(e => [e[0], e[1]])));
 const rang = Object.fromEntries(EXOS.map((e, i) => [e[0], i]));
@@ -92,88 +92,159 @@ function photo(id) {
     : `<i class="sp-img" style="background-image:url(img/ex/${Math.floor(i / 64)}.webp);background-size:800%;background-position:${i % 8 / 7 * 100}% ${Math.floor(i % 64 / 8) / 7 * 100}%"></i>`;
 }
 const chrono = ms => { const t = Math.floor(ms / 1000); return (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-const toutes = () => [...DB.liste('seances'), ...SEANCES.map((s, i) => ({ id: 'base' + i, nom: s.nom, ex: s.ex.map(e => e[0]), base: true })).filter(s => !DB.liste('seancesMasquees').includes(s.id))];
-function resultats() {
-  const q = cherche.toLowerCase();
-  const l = EXOS.filter(e => (!zone || e[2] === zone) && (!matos || (matos === 'aucun' ? !e[3] : matos === 'autre' ? e[3] && !(e[3] in MATOS) : e[3] === matos)) && e[1].toLowerCase().includes(q));
-  return `<small>${l.length} exercices</small>` + l.slice(0, 40).map(e => `<button class="sp-ligne" data-add="${e[0]}" aria-pressed="${brouillon.ex.includes(e[0])}">${photo(e[0])}<span>${esc(e[1])}</span><b>${brouillon.ex.includes(e[0]) ? '✓' : '+'}</b></button>`).join('') + (l.length > 40 ? '<p>Précise ta recherche pour voir les autres.</p>' : '');
-}
 const options = (o, v, tout) => `<option value="">${tout}</option>` + Object.entries(o).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
-function enCours(c) {
-  return `<div class="sp-bloc sp-chrono"><small>${esc(c.nom)}</small><strong class="sp-temps">${chrono(Date.now() - c.debut)}</strong></div>
-    ${c.ex.map((x, i) => i !== c.ouvert ? `<button class="sp-bloc sp-ligne" data-ouvrir="${i}">${photo(x.id)}<span>${esc(nomEx(x.id))}</span><b>${x.fini ? '✓' : ''}</b></button>`
-      : `<section class="sp-bloc sp-ouvert">${photo(x.id)}<h2>${esc(nomEx(x.id))}</h2>
-        ${x.series.map((v, k) => `<div class="sp-serie"><label><input type="checkbox" data-k="${k}" ${v.ok ? 'checked' : ''}> Série ${k + 1}</label><input type="number" inputmode="numeric" min="0" data-r="${k}" value="${esc(v.reps)}" placeholder="répétitions" aria-label="Répétitions, série ${k + 1}"></div>`).join('')}
-        <button data-plus>+ une série</button><button class="sp-go" data-fini>Exercice terminé</button></section>`).join('')}
-    <button class="sp-go" data-stop>Terminer la séance</button><button data-annuler>Annuler la séance</button>`;
+const toutes = () => [...DB.liste('seances'), ...SEANCES.map((s, i) => ({ id: 'base' + i, nom: s.nom, sous: s.sous, ex: s.ex.map(e => e[0]), base: true })).filter(s => !DB.liste('seancesMasquees').includes(s.id))];
+/* ---------- Historique : ce qui a été fait la dernière fois ---------- */
+function derniere(id) {
+  const h = DB.liste('sport');
+  for (let i = h.length - 1; i >= 0; i--) {
+    const x = (h[i].detail || []).find(e => e.id === id);
+    const s = x ? x.series.filter(v => v.ok || v.reps || v.kg) : [];
+    if (s.length) return s;
+  }
+  return null;
 }
-/* cardio : [libellé, MET pour estimer les calories] */
-const CARDIO = { course: ['Course à pied', 9], velo: ['Vélo', 7], pas: ['Pas du jour', 0], autre: ['Autre', 4] };
-let sorte = 'course';
+const perf = v => !v || !(v.kg || v.reps) ? '–' : v.kg ? `${v.kg} kg${v.reps ? ' × ' + v.reps : ''}` : `${v.reps} rép.`;
+const derniereFois = s => DB.liste('sport').filter(x => x.detail && x.nom === s.nom).at(-1);
+const ilYA = j => { const n = Math.round((date(aujourdhui()) - date(j)) / 86400000); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} jours`; };
+const minutes = s => { const d = derniereFois(s); return d && d.sec >= 300 ? Math.round(d.sec / 60) : s.ex.length * 6; };
+const muscles = s => s.sous && s.base ? s.sous.replace(/\.$/, '') : [...new Set(s.ex.filter(id => id in rang).map(id => ZONES[EXOS[rang[id]][2]]).filter(Boolean))].slice(0, 2).join(', ');
+const nb = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+/* ---------- Accueil de l'onglet Séance ---------- */
+const CARDIO = { course: ['Course à pied', 9, '🏃', 'Course'], velo: ['Vélo', 7, '🚴', 'Vélo'], pas: ['Pas du jour', 0, '👟', 'Pas'], autre: ['Autre', 4, '➕', 'Autre'] };
+let sorte = null;
 function cardio() {
   const champ = (nom, texte, plus = '') => `<input name="${nom}" type="number" min="0" inputmode="decimal" placeholder="${texte}" aria-label="${texte}" ${plus}>`;
-  return `<section class="sp-bloc"><h2>Cardio</h2>
-    <div class="sp-choix sp-sortes">${Object.entries(CARDIO).map(([k, c]) => `<button data-sorte="${k}" aria-pressed="${k === sorte}">${c[0]}</button>`).join('')}</div>
-    <form>${sorte === 'autre' ? '<input name="nom" placeholder="Activité (football, natation…)" aria-label="Activité" required>' : ''}
+  return `<h2>Cardio</h2>
+    <div class="sx-cardio">${Object.entries(CARDIO).map(([k, c]) => `<button class="sx-tuile" data-sorte="${k}" aria-pressed="${k === sorte}"><em aria-hidden="true">${c[2]}</em>${c[3]}</button>`).join('')}</div>
+    ${sorte ? `<section class="sp-bloc"><form>${sorte === 'autre' ? '<input name="nom" placeholder="Activité (football, natation…)" aria-label="Activité" required>' : ''}
       ${sorte === 'pas' ? champ('pas', 'Nombre de pas', 'required step="1"') : champ('min', 'Durée en minutes', 'required min="1" max="600"') + champ('km', 'Distance en km (facultatif)', 'step="0.01"')}
-      ${champ('kcal', 'Calories (vide = estimation)', 'step="1"')}<button>Noter</button></form></section>`;
+      ${champ('kcal', 'Calories (vide = estimation)', 'step="1"')}<button class="sx-go">Noter</button></form></section>` : ''}`;
 }
-function seance() {
-  const c = DB.data.enCours;
-  if (c) return enCours(c);
-  if (brouillon) return `
-    <div class="sp-bloc"><input id="sp-nom" value="${esc(brouillon.nom)}" placeholder="Nom de la séance" aria-label="Nom de la séance">
-      ${brouillon.ex.map(id => `<div class="sp-ligne">${photo(id)}<span>${esc(nomEx(id))}</span><button data-add="${id}" aria-label="Retirer">×</button></div>`).join('')}
-      <button class="sp-go" data-garder>Enregistrer (${brouillon.ex.length})</button><button data-retour>Annuler</button></div>
-    <div class="sp-bloc"><input id="sp-q" value="${esc(cherche)}" placeholder="Chercher (en anglais : squat, curl…)" aria-label="Chercher un exercice">
-      <div class="sp-filtres"><select id="sp-zone" aria-label="Muscles">${options(ZONES, zone, 'Tous les muscles')}</select><select id="sp-mat" aria-label="Matériel">${options(MATOS, matos, 'Tout matériel')}</select></div>
-      <div class="sp-res">${resultats()}</div></div>
-    <p class="sp-credit"><a href="https://repdb.co">Exercise data by RepDB (repdb.co)</a></p>`;
-  return `
-    <button class="sp-go" data-creer>Créer une séance</button>
-    <button class="sp-go sp-blanc" data-exist>Utiliser une séance existante</button>
-    ${mode === 'liste' ? toutes().map(s => `<section class="sp-bloc"><div class="sp-tete"><h2>${esc(s.nom)}</h2><small>${s.ex.length} exercices</small></div>
-      ${s.ex.map(id => `<div class="sp-ligne">${photo(id)}<span>${esc(nomEx(id))}</span></div>`).join('')}
-      <button class="sp-go" data-lancer="${s.id}">Lancer</button><button data-modif="${s.id}">Modifier</button><button data-jeter="${s.id}">Supprimer</button></section>`).join('') : ''}
-    ${mode === 'liste' && DB.liste('seancesMasquees').length ? '<button class="sp-go sp-blanc" data-remettre>Remettre les séances de départ</button>' : ''}
+const carteSeance = s => `<div class="sx-ligne"><button class="sx-ouvre" data-voir="${s.id}">${photo(s.ex[0])}<span><b>${esc(s.nom)}</b><small>${nb(s.ex.length, 'exercice')}${muscles(s) ? ' · ' + esc(muscles(s)) : ''}</small></span></button><button class="sx-rond" data-lancer="${s.id}" aria-label="Commencer ${esc(s.nom)}">▶</button></div>`;
+function liste() {
+  const l = toutes(), fait = DB.liste('sport').filter(x => x.detail).reverse();
+  const recente = fait.map(h => l.find(s => s.nom === h.nom)).find(Boolean), s = recente || l[0];
+  const quand = recente ? ilYA(derniereFois(recente).date) : '';
+  return `${s ? `<section class="sx-hero"><em>${recente ? 'REPRENDRE LA DERNIÈRE' : 'PRÊT À COMMENCER'}</em><button class="sx-titre" data-voir="${s.id}">${esc(s.nom)}</button>
+      <p>${nb(s.ex.length, 'exercice')} · environ ${minutes(s)} min${quand ? ' · ' + quand : ''}</p><button class="sx-go" data-lancer="${s.id}">▶ Commencer</button></section>` : ''}
+    <div class="sx-tete"><h2>Mes séances</h2><button class="sx-lien" data-creer>+ Nouvelle</button></div>
+    ${l.map(carteSeance).join('') || '<p>Aucune séance. Crée la première.</p>'}
+    ${DB.liste('seancesMasquees').length ? '<button class="sx-lien" data-remettre>Remettre les séances de départ</button>' : ''}
     ${cardio()}`;
 }
+
+/* ---------- Détail d'une séance ---------- */
+function detail(s) {
+  return `<div class="sx-stats">${[[s.ex.length, 'exercice'], [s.ex.length * 3, 'série'], [minutes(s), 'minute']].map(([n, m]) => `<div><b>${n}</b>${m}${n > 1 ? 's' : ''}</div>`).join('')}</div>
+    ${s.ex.map(id => { const d = derniere(id); return `<div class="sx-ligne">${photo(id)}<span><b>${esc(nomEx(id))}</b><small>${d ? 'Dernier : ' + esc(perf(d.at(-1))) : 'Jamais fait'}</small></span></div>`; }).join('')}
+    <div class="sx-actions"><button class="sx-lien" data-modif="${s.id}">Modifier</button><button class="sx-lien" data-copie="${s.id}">Dupliquer</button><button class="sx-lien" data-jeter="${s.id}">Supprimer</button></div>
+    <div class="sx-pied"><button class="sx-go" data-lancer="${s.id}">▶ Commencer la séance</button></div>`;
+}
+
+/* ---------- Créer ou modifier ---------- */
+function resultats() {
+  const q = cherche.toLowerCase();
+  const l = zone === '*' ? brouillon.ex.map(id => [id, nomEx(id)])
+    : EXOS.filter(e => (!zone || e[2] === zone) && (!matos || (matos === 'aucun' ? !e[3] : matos === 'autre' ? e[3] && !(e[3] in MATOS) : e[3] === matos)) && e[1].toLowerCase().includes(q));
+  return `<small>${nb(l.length, 'exercice')}</small><div class="sx-grille">${l.slice(0, 40).map(e => `<button class="sx-ex" data-add="${e[0]}" aria-pressed="${brouillon.ex.includes(e[0])}">${photo(e[0])}<s aria-hidden="true">${brouillon.ex.includes(e[0]) ? '✓' : '+'}</s><span>${esc(e[1])}</span></button>`).join('')}</div>${l.length > 40 ? '<p>Précise ta recherche pour voir les autres.</p>' : ''}`;
+}
+const choisis = () => nb(brouillon.ex.length, 'exercice') + (brouillon.ex.length > 1 ? ' choisis' : ' choisi');
+function creation() {
+  return `<button class="sx-lien" data-retour>← Annuler</button><h1>${brouillon.id || brouillon.remplace ? 'Modifier la séance' : 'Nouvelle séance'}</h1>
+    <input id="sp-nom" class="sx-champ" value="${esc(brouillon.nom)}" placeholder="Nom de la séance" aria-label="Nom de la séance">
+    <input id="sp-q" class="sx-champ" value="${esc(cherche)}" placeholder="🔍 Chercher (en anglais : squat, curl…)" aria-label="Chercher un exercice">
+    <div class="sx-puces">${[['', 'Tous'], ['*', 'Choisis'], ...Object.entries(ZONES)].map(([k, t]) => `<button class="sx-puce" data-zone="${k}" aria-pressed="${k === zone}">${t}</button>`).join('')}</div>
+    <select id="sp-mat" aria-label="Matériel">${options(MATOS, matos, 'Tout matériel')}</select>
+    <div class="sp-res">${resultats()}</div>
+    <p class="sp-credit"><a href="https://repdb.co">Exercise data by RepDB (repdb.co)</a></p>
+    <div class="sx-barre"><b class="sx-compte">${choisis()}</b><button class="sx-go" data-garder>Enregistrer</button></div>`;
+}
+
+/* ---------- Pendant la séance ---------- */
+const serie = () => ({ ok: false, reps: '', kg: '' });
+function enCours(c) {
+  if (!c.ex[c.ouvert]) c.ouvert = Math.max(0, c.ex.findIndex(x => !x.fini));
+  const x = c.ex[c.ouvert], avant = derniere(x.id) || [], reste = c.ex.some((e, i) => i !== c.ouvert && !e.fini);
+  const champ = (k, cle, v, nom) => `<input type="number" min="0" step="${cle === 'kg' ? '0.5' : '1'}" inputmode="decimal" data-${cle === 'kg' ? 'w' : 'r'}="${k}" value="${esc(v || '')}" placeholder="${esc(avant[k]?.[cle] || '–')}" aria-label="${nom}, série ${k + 1}">`;
+  return `<div class="sx-plein">
+    <div class="sx-haut"><button data-annuler>✕ Quitter</button><strong class="sp-temps">${chrono(Date.now() - c.debut)}</strong><button data-stop>Terminer</button></div>
+    <div class="sx-barres">${c.ex.map((e, i) => `<button data-ouvrir="${i}" class="${e.fini ? 'fait' : ''}" aria-pressed="${i === c.ouvert}" aria-label="Exercice ${i + 1}"></button>`).join('')}</div>
+    <div class="sx-photo">${photo(x.id)}</div>
+    <em>EXERCICE ${c.ouvert + 1} SUR ${c.ex.length}</em><h2>${esc(nomEx(x.id))}</h2>
+    <div class="sx-serie sx-noms"><span>Série</span><span>Dernière fois</span><span>kg</span><span>Rép.</span><span></span></div>
+    ${x.series.map((v, k) => `<div class="sx-serie"><span>${k + 1}</span><span>${esc(perf(avant[k]))}</span>${champ(k, 'kg', v.kg, 'Poids en kg')}${champ(k, 'reps', v.reps, 'Répétitions')}<button data-ok="${k}" aria-pressed="${!!v.ok}" aria-label="Série ${k + 1} faite">✓</button></div>`).join('')}
+    <div class="sx-actions"><button data-plus>+ une série</button>${x.series.length > 1 ? '<button data-moins>− une série</button>' : ''}</div>
+    <div class="sx-repos" ${c.repos > Date.now() ? '' : 'hidden'}><span>Repos <b>${chrono(Math.max(0, (c.repos || 0) - Date.now()))}</b></span><span><button data-plus15>+15 s</button><button data-passer>Passer</button></span></div>
+    <button class="sx-go sx-suite" ${reste ? 'data-fini' : 'data-stop'}>${reste ? 'Exercice suivant →' : 'Terminer la séance'}</button></div>`;
+}
+
+let voir = null;
 function dessiner(el) {
-  el.dataset.page = onglet === 'seance' ? 'seance' : 'sport'; // une bannière par onglet (style.css)
-  el.querySelector('.sp').innerHTML = `<h1>Sport</h1>
-    <div class="sp-onglets">${[['accueil', 'Accueil'], ['seance', 'Séance']].map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === onglet}">${t}</button>`).join('')}</div>
-    ${onglet === 'accueil' ? accueil() : seance()}`;
+  const c = DB.data.enCours, s = voir && toutes().find(x => x.id === voir);
+  const vue = onglet !== 'seance' ? 'accueil' : c ? 'encours' : brouillon ? 'creation' : s ? 'detail' : 'liste';
+  // une bannière par onglet (style.css) ; la création n'en a pas
+  el.dataset.page = vue === 'accueil' ? 'sport' : vue === 'creation' ? 'creation' : 'seance';
+  el.dataset.vue = vue;
+  const onglets = `<div class="sp-onglets">${[['accueil', 'Accueil'], ['seance', 'Séance']].map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === onglet}">${t}</button>`).join('')}</div>`;
+  el.querySelector('.sp').innerHTML = vue === 'creation' ? creation()
+    : vue === 'detail' ? `<button class="sx-lien sx-retour" data-liste>← Mes séances</button><h1>${esc(s.nom)}</h1>${detail(s)}`
+    : `<h1>Sport</h1>${onglets}${vue === 'accueil' ? accueil() : vue === 'encours' ? liste() + enCours(c) : liste()}`;
 }
 function clic(el, b) {
   const d = b.dataset, c = DB.data.enCours, garde = () => DB.enregistrer();
-  if (d.sorte) sorte = d.sorte;
-  else if (d.o) { onglet = d.o; if (onglet === 'accueil') jour = aujourdhui(); }
+  let haut = false;
+  if (d.sorte) sorte = sorte === d.sorte ? null : d.sorte;
+  else if (d.o) { onglet = d.o; voir = null; if (onglet === 'accueil') jour = aujourdhui(); }
   else if (d.j) jour = d.j;
   else if (d.sem) jour = plus(jour, +d.sem);
-  else if ('creer' in d) { brouillon = { nom: '', ex: [] }; zone = matos = cherche = ''; }
-  else if ('exist' in d) mode = 'liste';
-  else if ('retour' in d) brouillon = null;
-  else if (d.add) { const i = brouillon.ex.indexOf(d.add); if (i < 0) brouillon.ex.push(d.add); else brouillon.ex.splice(i, 1); }
+  else if ('creer' in d) { brouillon = { nom: '', ex: [] }; zone = matos = cherche = ''; haut = true; }
+  else if (d.voir) { voir = d.voir; haut = true; }
+  else if ('liste' in d) { voir = null; haut = true; }
+  else if ('retour' in d) { brouillon = null; haut = true; }
+  else if (d.add) { // on ne redessine que la grille, pour garder la position
+    const i = brouillon.ex.indexOf(d.add); if (i < 0) brouillon.ex.push(d.add); else brouillon.ex.splice(i, 1);
+    b.setAttribute('aria-pressed', i < 0); b.querySelector('s').textContent = i < 0 ? '✓' : '+';
+    el.querySelector('.sx-compte').textContent = choisis();
+    return;
+  }
+  else if ('zone' in d) {
+    zone = d.zone;
+    el.querySelectorAll('[data-zone]').forEach(p => p.setAttribute('aria-pressed', p === b));
+    el.querySelector('.sp-res').innerHTML = resultats();
+    return;
+  }
   else if ('garder' in d) {
     if (!brouillon.ex.length) return message('Ajoute au moins un exercice');
     const s = { id: brouillon.id || String(Date.now()), nom: brouillon.nom.trim() || 'Ma séance', ex: brouillon.ex }, l = DB.liste('seances'), i = l.findIndex(x => x.id === s.id);
     if (i < 0) l.unshift(s); else l[i] = s;
     if (brouillon.remplace) DB.liste('seancesMasquees').push(brouillon.remplace); // la séance modifiée remplace celle de départ
-    brouillon = null; mode = 'liste'; garde();
+    brouillon = null; voir = s.id; haut = true; garde();
   }
-  else if (d.modif) { const s = toutes().find(x => x.id === d.modif); brouillon = { id: s.base ? null : s.id, remplace: s.base ? s.id : null, nom: s.nom, ex: [...s.ex] }; }
-  else if (d.jeter) { if (!confirm('Supprimer cette séance ?')) return; if (d.jeter.startsWith('base')) DB.liste('seancesMasquees').push(d.jeter); else DB.data.seances = DB.liste('seances').filter(x => x.id !== d.jeter); garde(); }
+  else if (d.modif) { const s = toutes().find(x => x.id === d.modif); brouillon = { id: s.base ? null : s.id, remplace: s.base ? s.id : null, nom: s.nom, ex: [...s.ex] }; zone = matos = cherche = ''; haut = true; }
+  else if (d.copie) { const s = toutes().find(x => x.id === d.copie), n = { id: String(Date.now()), nom: s.nom + ' (copie)', ex: [...s.ex] }; DB.liste('seances').unshift(n); voir = n.id; haut = true; garde(); message('Séance dupliquée'); }
+  else if (d.jeter) { if (!confirm('Supprimer cette séance ?')) return; if (d.jeter.startsWith('base')) DB.liste('seancesMasquees').push(d.jeter); else DB.data.seances = DB.liste('seances').filter(x => x.id !== d.jeter); voir = null; haut = true; garde(); }
   else if ('remettre' in d) { DB.data.seancesMasquees = []; garde(); }
-  else if (d.lancer) { const s = toutes().find(x => x.id === d.lancer); DB.data.enCours = { nom: s.nom, debut: Date.now(), ouvert: 0, ex: s.ex.map(id => ({ id, fini: false, series: [1, 2, 3].map(() => ({ ok: false, reps: '' })) })) }; garde(); }
-  else if (d.ouvrir) { c.ouvert = +d.ouvrir; garde(); }
-  else if ('plus' in d) { c.ex[c.ouvert].series.push({ ok: false, reps: '' }); garde(); }
-  else if ('fini' in d) { c.ex[c.ouvert].fini = true; c.ouvert = c.ex.findIndex(x => !x.fini); garde(); }
-  else if ('annuler' in d) { if (!confirm('Annuler sans enregistrer ?')) return; delete DB.data.enCours; garde(); }
+  else if (d.lancer) { const s = toutes().find(x => x.id === d.lancer); DB.data.enCours = { nom: s.nom, debut: Date.now(), ouvert: 0, ex: s.ex.map(id => ({ id, fini: false, series: (derniere(id) || [1, 2, 3]).map(serie) })) }; voir = null; haut = true; garde(); }
+  else if (d.ouvrir) { c.ouvert = +d.ouvrir; haut = true; garde(); }
+  else if (d.ok) { // série faite : on reprend les valeurs de la dernière fois si rien n'est saisi, puis repos
+    const x = c.ex[c.ouvert], v = x.series[d.ok], avant = derniere(x.id)?.[d.ok];
+    v.ok = !v.ok;
+    if (v.ok) { v.kg = v.kg || avant?.kg || ''; v.reps = v.reps || avant?.reps || ''; c.repos = Date.now() + 60000; } else delete c.repos;
+    garde();
+  }
+  else if ('plus15' in d) { c.repos = Math.max(Date.now(), c.repos || 0) + 15000; garde(); }
+  else if ('passer' in d) { delete c.repos; garde(); }
+  else if ('plus' in d) { c.ex[c.ouvert].series.push(serie()); garde(); }
+  else if ('moins' in d) { c.ex[c.ouvert].series.pop(); garde(); }
+  else if ('fini' in d) { c.ex[c.ouvert].fini = true; c.ouvert = c.ex.findIndex(x => !x.fini); delete c.repos; haut = true; garde(); }
+  else if ('annuler' in d) { if (!confirm('Quitter sans enregistrer la séance ?')) return; delete DB.data.enCours; haut = true; garde(); }
   else if ('stop' in d) {
     if (!confirm('Terminer et enregistrer la séance ?')) return;
     const sec = Math.round((Date.now() - c.debut) / 1000), met = c.ex.reduce((t, x) => t + (x.id in rang ? EXOS[rang[x.id]][4] : 3.5), 0) / c.ex.length;
     noter(c.nom, sec, met); DB.liste('sport').at(-1).detail = c.ex; delete DB.data.enCours; garde();
-    message('Séance enregistrée'); onglet = 'accueil'; jour = aujourdhui();
+    message('Séance enregistrée'); onglet = 'accueil'; jour = aujourdhui(); haut = true;
   }
   else if ('peser' in d) {
     const kg = Number(el.querySelector('#sp-kg').value);
@@ -182,8 +253,11 @@ function clic(el, b) {
   }
   else if (d.sup) { if (!confirm('Supprimer cette séance ?')) return; DB.data.sport = DB.liste('sport').filter(x => String(x.id) !== d.sup); garde(); }
   else return;
+  const defile = el.querySelector('.sx-plein')?.scrollTop || 0;
   dessiner(el);
-  if ('fini' in d || d.lancer) el.querySelector('.sp-ouvert')?.scrollIntoView();
+  const plein = el.querySelector('.sx-plein');
+  if (plein) plein.scrollTop = haut ? 0 : defile;
+  if (haut) window.scrollTo(0, 0);
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
 body:has(.sp){color:#151715;color-scheme:light}
@@ -257,6 +331,72 @@ body:has(.sp){color:#151715;color-scheme:light}
 .sp .sp-sortes{margin-bottom:10px}
 .sp .sp-sortes button{background:#F1F3ED}
 .sp .sp-sortes button[aria-pressed=true]{background:#DDF79A}
+/* Séance : cartes, création et écran d'entraînement */
+body{--sx-carte:#fff;--sx-fond:#F1F3ED;--sx-texte:#151715;--sx-doux:#6E736B}
+html[data-theme="sombre"] body{--sx-carte:#1d202b;--sx-fond:#0B0D17;--sx-texte:#fff;--sx-doux:#9CA2B2}
+html body #vue .sp button[class^=sx-]{color:var(--sx-texte)}
+html body #vue .sp button.sx-go{background:#AEF20A;color:#151715;width:100%;padding:16px;font-weight:800}
+html body #vue .sp button.sx-lien{background:none;color:var(--sx-doux);padding:8px 4px}
+html body #vue .sp button.sx-rond{background:#AEF20A;color:#151715;width:44px;height:44px;padding:0;flex:none;border-radius:50%}
+.sx-tete{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.sx-ligne{display:flex;align-items:center;gap:12px;background:var(--sx-carte);border-radius:22px;padding:10px;margin-bottom:10px}
+.sx-ligne span{flex:1;min-width:0}
+.sx-ligne b{display:block}
+.sp .sx-ligne small{font-weight:500}
+html[data-theme="sombre"] body #vue .sp button.sx-puce[aria-pressed=true]{background:#AEF20A;color:#151715}
+html body #vue .sp button.sx-ouvre{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;padding:0;text-align:left;border-radius:14px}
+.sp .sx-ligne .sp-img{width:58px;height:58px;border-radius:16px}
+.sx-hero{background:#151715;color:#fff;border-radius:24px;padding:16px;margin:12px 0}
+.sx-hero em{color:#AEF20A;font-style:normal;font-weight:800;font-size:.75rem;letter-spacing:.06em}
+.sp .sx-hero p{color:#A9AEA6;margin:2px 0 14px}
+html body #vue .sp button.sx-titre{display:block;background:none;color:#fff;padding:6px 0 0;font-size:1.45rem;text-align:left;border-radius:0}
+.sx-cardio{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+html body #vue .sp button.sx-tuile{background:var(--sx-carte);border-radius:20px;padding:12px 4px}
+html body #vue .sp button.sx-tuile[aria-pressed=true]{background:#DDF79A;color:#151715}
+.sx-tuile em{display:block;font-style:normal;font-size:1.5rem}
+.sx-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sx-stats div{background:var(--sx-carte);border-radius:20px;padding:14px 4px;text-align:center;font-weight:700;font-size:.85rem}
+.sx-stats b{display:block;font-size:1.5rem}
+.sx-actions{display:flex;justify-content:center;gap:14px;margin-top:8px}
+.sx-pied,.sx-barre{position:fixed;z-index:6;left:18px;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:524px;margin:auto}
+.sx-barre{display:flex;justify-content:space-between;align-items:center;background:#151715;color:#fff;border-radius:28px;padding:10px 10px 10px 20px}
+html body #vue .sp .sx-barre button.sx-go{width:auto;padding:13px 20px}
+body:has(#vue[data-vue="detail"] .sp) nav,body:has(#vue[data-vue="creation"] .sp) nav,body:has(.sx-plein) nav{display:none}
+body:has(#vue[data-vue="detail"] .sp) #vue,body:has(#vue[data-vue="creation"] .sp) #vue{padding-bottom:110px}
+#vue[data-page="seance"][data-vue="detail"]>.retour,#vue[data-vue="creation"]>.retour{display:none}
+#vue[data-page="seance"][data-vue="detail"] .sp button.sx-retour{color:#fff;text-shadow:0 1px 6px #000c}
+#vue[data-vue="detail"] .sp h1{margin-top:24px;margin-bottom:56px}
+html body #vue .sp input.sx-champ{background:var(--sx-carte);padding:15px 20px;margin-bottom:8px;color:var(--sx-texte)}
+html body #vue .sp select{background:var(--sx-carte);width:100%;margin-bottom:10px}
+.sx-puces{display:flex;gap:7px;overflow-x:auto;margin:4px 0 10px;scrollbar-width:none}
+html body #vue .sp button.sx-puce{background:var(--sx-carte);white-space:nowrap;padding:9px 14px}
+html body #vue .sp button.sx-puce[aria-pressed=true]{background:#151715;color:#fff}
+.sx-grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+html body #vue .sp button.sx-ex{position:relative;display:block;min-width:0;background:var(--sx-carte);border-radius:22px;padding:8px;text-align:left;font-size:.85rem;border:3px solid transparent}
+html body #vue .sp button.sx-ex[aria-pressed=true]{border-color:#AEF20A}
+.sp .sx-ex .sp-img{width:100%;height:auto;aspect-ratio:1;margin-bottom:8px}
+.sx-ex s{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:50%;background:#fff;color:#151715;display:grid;place-items:center;text-decoration:none;font-size:1.2rem;box-shadow:0 2px 8px #0003}
+.sx-ex[aria-pressed=true] s{background:#AEF20A}
+.sx-plein{position:fixed;inset:0;z-index:30;overflow-y:auto;background:#151715;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) max(18px,calc(50% - 270px)) calc(20px + env(safe-area-inset-bottom,0px))}
+html body #vue .sp .sx-plein button{background:none;color:#9CA29A}
+.sx-haut{display:flex;justify-content:space-between;align-items:center}
+.sx-haut strong{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.sx-barres{display:flex;gap:6px;margin:8px 0}
+html body #vue .sp .sx-plein .sx-barres button{flex:1;height:7px;padding:0;background:#3a3d39}
+html body #vue .sp .sx-plein .sx-barres button.fait{background:#AEF20A}
+html body #vue .sp .sx-plein .sx-barres button[aria-pressed=true]{background:#fff}
+.sp .sx-photo .sp-img{width:min(100%,34vh);height:auto;aspect-ratio:1;margin:auto;border-radius:24px}
+.sx-plein>em{display:block;color:#AEF20A;font-style:normal;font-weight:800;font-size:.8rem;margin-top:14px}
+.sp .sx-plein h2{color:#fff;margin:2px 0 6px;font-size:1.4rem}
+.sx-serie{display:grid;grid-template-columns:28px 1fr 68px 68px 42px;gap:8px;align-items:center;text-align:center;margin-top:8px;color:#9CA29A;font-size:.85rem}
+.sx-noms{font-size:.72rem}
+html body #vue .sp .sx-serie input{background:#262926;color:#fff;border-radius:12px;padding:11px 2px;text-align:center;width:100%}
+html body #vue .sp .sx-serie button{background:#262926;border-radius:12px;padding:11px 0}
+html body #vue .sp .sx-serie button[aria-pressed=true]{background:#AEF20A;color:#151715}
+.sx-repos{display:flex;justify-content:space-between;align-items:center;background:#262926;border-radius:20px;padding:10px 16px;margin-top:12px}
+.sx-repos[hidden]{display:none}
+.sx-repos b{font-size:1.4rem;margin-left:6px;font-variant-numeric:tabular-nums}
+html body #vue .sp .sx-plein button.sx-suite{background:#AEF20A;color:#151715;margin-top:16px}
 </style>`);
 registerModule({
   id: 'sport', titre: 'Sport', parent: 'bienetre', ordre: 5,
@@ -267,11 +407,11 @@ registerModule({
     boite.oninput = e => {
       const t = e.target, c = DB.data.enCours;
       if (t.id === 'sp-nom') brouillon.nom = t.value;
-      else if (t.id === 'sp-q' || t.id === 'sp-zone' || t.id === 'sp-mat') {
-        if (t.id === 'sp-q') cherche = t.value; else if (t.id === 'sp-zone') zone = t.value; else matos = t.value;
+      else if (t.id === 'sp-q' || t.id === 'sp-mat') {
+        if (t.id === 'sp-q') { cherche = t.value; if (zone === '*') zone = ''; } else matos = t.value;
         boite.querySelector('.sp-res').innerHTML = resultats();
       }
-      else if (t.dataset.k) { c.ex[c.ouvert].series[t.dataset.k].ok = t.checked; DB.enregistrer(); }
+      else if (t.dataset.w) { c.ex[c.ouvert].series[t.dataset.w].kg = t.value; DB.enregistrer(); }
       else if (t.dataset.r) { c.ex[c.ouvert].series[t.dataset.r].reps = t.value; DB.enregistrer(); }
     };
     boite.onchange = e => { if (e.target.id === 'sp-cible') { DB.data.reglages.poidsCible = e.target.value; DB.enregistrer(); dessiner(el); } };
@@ -288,7 +428,15 @@ registerModule({
     clearInterval(horloge);
     horloge = setInterval(() => {
       if (!boite.isConnected) return clearInterval(horloge);
-      const t = boite.querySelector('.sp-temps'); if (t && DB.data.enCours) t.textContent = chrono(Date.now() - DB.data.enCours.debut);
+      const c = DB.data.enCours, t = boite.querySelector('.sp-temps');
+      if (!t || !c) return;
+      t.textContent = chrono(Date.now() - c.debut);
+      const r = boite.querySelector('.sx-repos');
+      if (c.repos) {
+        const reste = c.repos - Date.now();
+        r.hidden = reste <= 0; r.querySelector('b').textContent = chrono(Math.max(0, reste));
+        if (reste <= 0) { delete c.repos; DB.enregistrer(); navigator.vibrate?.(300); }
+      }
     }, 500);
     dessiner(el);
   }

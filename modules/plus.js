@@ -91,7 +91,8 @@ envelopper('sport', el => {
     else { const d = duJourDe('eau').pop(); if (d) DB.data.eau = DB.liste('eau').filter(x => x !== d); }
     DB.enregistrer(); carte.innerHTML = carteEau();
   };
-  const placer = () => { if (!carte.isConnected && boite.firstElementChild) boite.firstElementChild.after(carte); };
+  // seulement dans l'onglet Accueil, sous les boutons Accueil / Séance
+  const placer = () => { const o = boite.querySelector('.sp-onglets'); if (o && !carte.isConnected && o.querySelector('[data-o="accueil"][aria-pressed="true"]')) o.after(carte); };
   new MutationObserver(placer).observe(boite, { childList: true }); placer();
 });
 
