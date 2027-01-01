@@ -91,8 +91,7 @@ envelopper('sport', el => {
     else { const d = duJourDe('eau').pop(); if (d) DB.data.eau = DB.liste('eau').filter(x => x !== d); }
     DB.enregistrer(); carte.innerHTML = carteEau();
   };
-  // seulement dans l'onglet Accueil, sous les boutons Accueil / Séance
-  const placer = () => { const o = boite.querySelector('.sp-onglets'); if (o && !carte.isConnected && o.querySelector('[data-o="accueil"][aria-pressed="true"]')) o.after(carte); };
+  const placer = () => { if (!carte.isConnected && boite.firstElementChild) boite.firstElementChild.after(carte); };
   new MutationObserver(placer).observe(boite, { childList: true }); placer();
 });
 
@@ -104,22 +103,6 @@ envelopper('accueil', el => {
   g.insertAdjacentHTML('beforebegin', '<a class="btn pl-bilan" href="#bilan">Voir le bilan de la semaine</a>');
 });
 
-/* --- Objectifs 2027 --- */
-registerModule({
-  id: 'objectifs', titre: 'Objectifs 2027', parent: 'personnel', ordre: 10,
-  afficher(el) {
-    const boite = document.createElement('div'); el.replaceChildren(boite);
-    const dessiner = () => boite.innerHTML = `<h1>Objectifs 2027</h1><p class="date">Ta progression sur l’année</p>
-      ${DB.liste('objectifs').map(o => { const p = Math.round(o.actuel / o.cible * 100); return `<div class="pl-carte"><strong>${esc(o.titre)}</strong>${tube(p)}<small>${fmtN(o.actuel)} sur ${fmtN(o.cible)} ${esc(o.unite)} · ${p} %</small>
-        <label class="pl-ligne">Où j’en suis<input type="number" min="0" step="any" data-id="${o.id}" value="${o.actuel}"></label><button class="sup" data-sup="${o.id}">Supprimer</button></div>`; }).join('') || '<p class="date">Aucun objectif pour l’instant.</p>'}
-      <h2>Nouvel objectif</h2><form class="pl-carte pl-form"><input name="titre" placeholder="Lire des livres" aria-label="Objectif" required maxlength="80"><input name="cible" type="number" min="0.01" step="any" placeholder="Cible (ex. 12)" aria-label="Cible" required><input name="unite" placeholder="Unité (livres, DA, km…)" aria-label="Unité" maxlength="20"><button class="btn">Ajouter</button></form>`;
-    boite.onsubmit = e => { e.preventDefault(); const f = e.target.elements;
-      DB.liste('objectifs').push({ id: Date.now(), titre: f.titre.value.trim(), cible: Number(f.cible.value), unite: f.unite.value.trim(), actuel: 0 }); DB.enregistrer(); dessiner(); };
-    boite.onchange = e => { const o = DB.liste('objectifs').find(x => String(x.id) === e.target.dataset.id); if (o) { o.actuel = Math.max(0, Number(e.target.value) || 0); DB.enregistrer(); dessiner(); } };
-    boite.onclick = e => { const id = e.target.dataset.sup; if (id && confirm('Supprimer cet objectif ?')) { DB.data.objectifs = DB.liste('objectifs').filter(x => String(x.id) !== id); DB.enregistrer(); dessiner(); } };
-    dessiner();
-  }
-});
 
 /* --- Bilan : 7 derniers jours comparés aux 7 précédents --- */
 registerModule({

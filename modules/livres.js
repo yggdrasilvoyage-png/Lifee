@@ -65,6 +65,8 @@ registerModule({
       e.preventDefault();
       const f = e.target.elements, pages = Math.max(1, Math.round(Number(f.pages.value)));
       const saisi = { titre: f.titre.value.trim(), auteur: f.auteur.value.trim(), info: f.info.value.trim(), pages, page: Math.min(pages, Math.max(0, Math.round(Number(f.page.value) || 0))), photo };
+      const ancien = fiche && DB.liste('livres').find(l => l.id === fiche);
+      saisi.fini = lu(saisi) ? ((ancien && ancien.fini) || aujourdhui()) : '';   /* date de fin : sert aux objectifs */
       const avant = DB.liste('livres');
       DB.data.livres = fiche ? avant.map(l => l.id === fiche ? { ...l, ...saisi } : l) : [...avant, { id: Date.now(), ...saisi }];
       if (!DB.enregistrer()) return void (DB.data.livres = avant);
