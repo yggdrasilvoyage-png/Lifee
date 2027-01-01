@@ -163,21 +163,33 @@ function creation() {
 }
 
 /* ---------- Pendant la séance ---------- */
+let aide = true;
+function conseils(id) {
+  const base = SEANCES.flatMap(s => s.ex).find(e => e[0] === id);
+  const t = base ? [base[3], 'Mouvement contrôlé, sans à-coups.', 'Respire régulièrement et arrête en cas de douleur.']
+    : (CONSEILS.find(c => c[0].test(nomEx(id)))?.slice(1) || CONSEIL_DEFAUT);
+  return `<div class="sx-aide"><button data-aide aria-expanded="${aide}">💡 Conseils ${aide ? '▴' : '▾'}</button>${aide ? `<ul>${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+/* Temps passé sur chaque exercice : celui des exercices sautés est retiré de la séance */
+function pointer(c) { const t = Date.now(), x = c.ex[c.ouvert]; if (x) x.ms = (x.ms || 0) + t - (c.depuis || c.debut); c.depuis = t; }
+const actif = c => Date.now() - c.debut - c.ex.reduce((t, x, i) => t + (x.saute ? (x.ms || 0) + (i === c.ouvert ? Date.now() - (c.depuis || c.debut) : 0) : 0), 0);
 const serie = () => ({ ok: false, reps: '', kg: '' });
 function enCours(c) {
   if (!c.ex[c.ouvert]) c.ouvert = Math.max(0, c.ex.findIndex(x => !x.fini));
   const x = c.ex[c.ouvert], avant = derniere(x.id) || [], reste = c.ex.some((e, i) => i !== c.ouvert && !e.fini);
   const champ = (k, cle, v, nom) => `<input type="number" min="0" step="${cle === 'kg' ? '0.5' : '1'}" inputmode="decimal" data-${cle === 'kg' ? 'w' : 'r'}="${k}" value="${esc(v || '')}" placeholder="${esc(avant[k]?.[cle] || '–')}" aria-label="${nom}, série ${k + 1}">`;
   return `<div class="sx-plein">
-    <div class="sx-haut"><button data-annuler>✕ Quitter</button><strong class="sp-temps">${chrono(Date.now() - c.debut)}</strong><button data-stop>Terminer</button></div>
-    <div class="sx-barres">${c.ex.map((e, i) => `<button data-ouvrir="${i}" class="${e.fini ? 'fait' : ''}" aria-pressed="${i === c.ouvert}" aria-label="Exercice ${i + 1}"></button>`).join('')}</div>
+    <div class="sx-haut"><button data-annuler>✕ Quitter</button><strong class="sp-temps">${chrono(actif(c))}</strong><button data-stop>Terminer</button></div>
+    <div class="sx-barres">${c.ex.map((e, i) => `<button data-ouvrir="${i}" class="${e.saute ? 'saute' : e.fini ? 'fait' : ''}" aria-pressed="${i === c.ouvert}" aria-label="Exercice ${i + 1}"></button>`).join('')}</div>
     <div class="sx-photo">${photo(x.id)}</div>
     <em>EXERCICE ${c.ouvert + 1} SUR ${c.ex.length}</em><h2>${esc(nomEx(x.id))}</h2>
-    <div class="sx-serie sx-noms"><span>Série</span><span>Dernière fois</span><span>kg</span><span>Rép.</span><span></span></div>
+    ${conseils(x.id)}
+    ${x.saute ? '<div class="sx-saute"><p>Exercice sauté : il ne compte ni en calories ni en temps.</p><button data-reprendre>Reprendre cet exercice</button></div>' : `<div class="sx-serie sx-noms"><span>Série</span><span>Dernière fois</span><span>kg</span><span>Rép.</span><span></span></div>
     ${x.series.map((v, k) => `<div class="sx-serie"><span>${k + 1}</span><span>${esc(perf(avant[k]))}</span>${champ(k, 'kg', v.kg, 'Poids en kg')}${champ(k, 'reps', v.reps, 'Répétitions')}<button data-ok="${k}" aria-pressed="${!!v.ok}" aria-label="Série ${k + 1} faite">✓</button></div>`).join('')}
-    <div class="sx-actions"><button data-plus>+ une série</button>${x.series.length > 1 ? '<button data-moins>− une série</button>' : ''}</div>
+    <div class="sx-actions"><button data-plus>+ une série</button>${x.series.length > 1 ? '<button data-moins>− une série</button>' : ''}</div>`}
     <div class="sx-repos" ${c.repos > Date.now() ? '' : 'hidden'}><span>Repos <b>${chrono(Math.max(0, (c.repos || 0) - Date.now()))}</b></span><span><button data-plus15>+15 s</button><button data-passer>Passer</button></span></div>
-    <button class="sx-go sx-suite" ${reste ? 'data-fini' : 'data-stop'}>${reste ? 'Exercice suivant →' : 'Terminer la séance'}</button></div>`;
+    <button class="sx-go sx-suite" ${reste ? 'data-fini' : 'data-stop'}>${reste ? 'Exercice suivant →' : 'Terminer la séance'}</button>
+    ${x.saute ? '' : '<button class="sx-sauter" data-sauter>Passer cet exercice ⏭</button>'}</div>`;
 }
 
 let voir = null;
@@ -227,7 +239,16 @@ function clic(el, b) {
   else if (d.jeter) { if (!confirm('Supprimer cette séance ?')) return; if (d.jeter.startsWith('base')) DB.liste('seancesMasquees').push(d.jeter); else DB.data.seances = DB.liste('seances').filter(x => x.id !== d.jeter); voir = null; haut = true; garde(); }
   else if ('remettre' in d) { DB.data.seancesMasquees = []; garde(); }
   else if (d.lancer) { const s = toutes().find(x => x.id === d.lancer); DB.data.enCours = { nom: s.nom, debut: Date.now(), ouvert: 0, ex: s.ex.map(id => ({ id, fini: false, series: (derniere(id) || [1, 2, 3]).map(serie) })) }; voir = null; haut = true; garde(); }
-  else if (d.ouvrir) { c.ouvert = +d.ouvrir; haut = true; garde(); }
+  else if (d.ouvrir) { pointer(c); c.ouvert = +d.ouvrir; haut = true; garde(); }
+  else if ('aide' in d) aide = !aide;
+  else if ('sauter' in d) {
+    const x = c.ex[c.ouvert];
+    if (x.series.some(v => v.ok) && !confirm('Passer cet exercice ? Les séries cochées ne seront pas comptées.')) return;
+    pointer(c); x.saute = x.fini = true; delete c.repos;
+    const n = c.ex.findIndex(e => !e.fini); if (n >= 0) c.ouvert = n;
+    haut = true; garde(); message('Exercice sauté');
+  }
+  else if ('reprendre' in d) { pointer(c); const x = c.ex[c.ouvert]; x.saute = x.fini = false; garde(); }
   else if (d.ok) { // série faite : on reprend les valeurs de la dernière fois si rien n'est saisi, puis repos
     const x = c.ex[c.ouvert], v = x.series[d.ok], avant = derniere(x.id)?.[d.ok];
     v.ok = !v.ok;
@@ -238,13 +259,20 @@ function clic(el, b) {
   else if ('passer' in d) { delete c.repos; garde(); }
   else if ('plus' in d) { c.ex[c.ouvert].series.push(serie()); garde(); }
   else if ('moins' in d) { c.ex[c.ouvert].series.pop(); garde(); }
-  else if ('fini' in d) { c.ex[c.ouvert].fini = true; c.ouvert = c.ex.findIndex(x => !x.fini); delete c.repos; haut = true; garde(); }
+  else if ('fini' in d) { pointer(c); c.ex[c.ouvert].fini = true; c.ouvert = c.ex.findIndex(x => !x.fini); delete c.repos; haut = true; garde(); }
   else if ('annuler' in d) { if (!confirm('Quitter sans enregistrer la séance ?')) return; delete DB.data.enCours; haut = true; garde(); }
   else if ('stop' in d) {
-    if (!confirm('Terminer et enregistrer la séance ?')) return;
-    const sec = Math.round((Date.now() - c.debut) / 1000), met = c.ex.reduce((t, x) => t + (x.id in rang ? EXOS[rang[x.id]][4] : 3.5), 0) / c.ex.length;
-    noter(c.nom, sec, met); DB.liste('sport').at(-1).detail = c.ex; delete DB.data.enCours; garde();
-    message('Séance enregistrée'); onglet = 'accueil'; jour = aujourdhui(); haut = true;
+    pointer(c);
+    const gardes = c.ex.filter(x => !x.saute);
+    if (!gardes.length) { if (!confirm('Tous les exercices sont sautés : fermer la séance sans l’enregistrer ?')) return; delete DB.data.enCours; }
+    else {
+      if (!confirm('Terminer et enregistrer la séance ?')) return;
+      // calories : on ne retient que les exercices travaillés (ou celui en cours)
+      const faits = gardes.filter(x => x.fini || x === c.ex[c.ouvert] || x.series.some(v => v.ok || v.reps || v.kg)), base = faits.length ? faits : gardes;
+      const sec = Math.round(actif(c) / 1000), met = base.reduce((t, x) => t + (x.id in rang ? EXOS[rang[x.id]][4] : 3.5), 0) / base.length;
+      noter(c.nom, sec, met); DB.liste('sport').at(-1).detail = gardes; delete DB.data.enCours; message('Séance enregistrée');
+    }
+    garde(); onglet = 'accueil'; jour = aujourdhui(); haut = true;
   }
   else if ('peser' in d) {
     const kg = Number(el.querySelector('#sp-kg').value);
@@ -397,6 +425,16 @@ html body #vue .sp .sx-serie button[aria-pressed=true]{background:#AEF20A;color:
 .sx-repos[hidden]{display:none}
 .sx-repos b{font-size:1.4rem;margin-left:6px;font-variant-numeric:tabular-nums}
 html body #vue .sp .sx-plein button.sx-suite{background:#AEF20A;color:#151715;margin-top:16px}
+.sx-aide{background:#262926;border-radius:18px;padding:4px 14px;margin-bottom:6px}
+html body #vue .sp .sx-plein .sx-aide button{color:#AEF20A;padding:8px 0;width:100%;text-align:left}
+.sx-aide ul{margin:0 0 10px;padding-left:18px;color:#D5D9D1;font-size:.9rem;line-height:1.4}
+.sx-aide li{margin-bottom:4px}
+.sx-saute{background:#262926;border-radius:18px;padding:14px;text-align:center}
+.sp .sx-saute p{color:#D5D9D1;margin:0 0 8px}
+html body #vue .sp .sx-plein .sx-saute button{background:#3a3d39;color:#fff}
+html body #vue .sp .sx-plein .sx-barres button.saute{background:#E8A13A}
+html body #vue .sp .sx-plein .sx-barres button.saute[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+html body #vue .sp .sx-plein button.sx-sauter{display:block;width:100%;margin-top:8px;padding:12px}
 </style>`);
 registerModule({
   id: 'sport', titre: 'Sport', parent: 'bienetre', ordre: 5,
@@ -430,7 +468,7 @@ registerModule({
       if (!boite.isConnected) return clearInterval(horloge);
       const c = DB.data.enCours, t = boite.querySelector('.sp-temps');
       if (!t || !c) return;
-      t.textContent = chrono(Date.now() - c.debut);
+      t.textContent = chrono(actif(c));
       const r = boite.querySelector('.sx-repos');
       if (c.repos) {
         const reste = c.repos - Date.now();

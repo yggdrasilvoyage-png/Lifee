@@ -1,0 +1,31 @@
+/* Conseils par famille de mouvement. La première règle dont le motif correspond au nom de l'exercice (en anglais) est utilisée. */
+const CONSEILS = [
+  [/rowing machine/i, 'Pousse d’abord avec les jambes, puis bascule le buste et tire les bras.', 'Garde le dos long, sans t’arrondir à l’avant.', 'Reviens lentement : bras, buste, puis jambes.'],
+  [/treadmill|running|^walking$|stair|elliptical|cycling|bike|skierg/i, 'Commence doucement pendant 3 à 5 minutes.', 'Tiens-toi droit, épaules relâchées.', 'Tu dois pouvoir dire une courte phrase ; sinon ralentis.'],
+  [/jump|plyo|burpee|clap|high knees|heel flicks|rope|climber|slam|throw|wall ball|sled|battle|bear crawl|thruster/i, 'Échauffe-toi avant : le mouvement est explosif.', 'Amortis chaque réception, genoux souples.', 'Arrête la série quand la technique se dégrade.'],
+  [/stretch|pose|fold|downward.*dog|upward.*dog|\bcat\b|cat-cow|child|pigeon|cobra|needle|leg swing|hip flexor rock|standing split|half split|thoracic|roll (down|over)|reclined butterfly|warrior/i, 'Entre doucement dans la position, sans à-coups.', 'Cherche un étirement supportable, jamais une douleur.', 'Respire lentement et relâche un peu plus à chaque expiration.'],
+  [/clean|snatch|jerk/i, 'Apprends le geste avec une charge légère.', 'Dos plat, la charge reste près du corps.', 'La force vient des hanches et des jambes, pas des bras.'],
+  [/deadlift|good morning|rdl|swing|pull-through|rack pull|sumo high pull|jefferson/i, 'Garde le dos neutre et le ventre serré.', 'Recule les hanches, charge près des jambes.', 'Remonte en serrant les fessiers, sans te cambrer en haut.'],
+  [/nordic|leg curl|hamstring curl/i, 'Garde les hanches alignées, sans te cambrer.', 'Contracte l’arrière des cuisses pour ramener les talons.', 'Redescends lentement.'],
+  [/wrist/i, 'Avant-bras posés et immobiles.', 'Seuls les poignets bougent.', 'Charge légère, mouvement lent.'],
+  [/curl(?!.*press)/i, 'Coudes près du corps, ils ne bougent pas.', 'Monte sans balancer le buste.', 'Redescends en 2 à 3 secondes jusqu’à presque tendre les bras.'],
+  [/calf|tibialis/i, 'Utilise toute l’amplitude de la cheville.', 'Marque une pause d’une seconde en haut.', 'Redescends lentement, sans rebondir.'],
+  [/squat|lunge|step|leg press|split|pistol|wall sit/i, 'Pieds bien ancrés, poids sur le milieu du pied et le talon.', 'Les genoux suivent la direction des orteils.', 'Buste gainé ; inspire en descendant, souffle en remontant.'],
+  [/hip thrust|bridge|glute kickback|glute drive/i, 'Pousse dans les talons.', 'Monte jusqu’à l’alignement épaules, hanches, genoux.', 'Serre les fessiers en haut sans creuser le bas du dos.'],
+  [/abduction|adduction|adductor|clamshell|hydrant|lateral walk|sumo walk|side kick/i, 'Bassin immobile, seul le mouvement de hanche travaille.', 'Va lentement, sans élan.', 'Marque une courte pause en fin de mouvement.'],
+  [/plank|hold|hollow|l.sit|lever|planche|flag|balance dome stand|single-leg stand|hang$|carry|pinch|pallof/i, 'Serre le ventre et les fessiers.', 'Corps aligné, ne laisse pas les hanches tomber.', 'Continue de respirer ; arrête quand la position se casse.'],
+  [/crunch|sit.?up|leg raise|knee raise|v.?up|v-sit|dead bug|bird.?dog|twist|rollout|toes to bar|flutter|scissor|wiper|cocoon|tuck|ball pike|hanging pike|bicycle|dragon|side bend|heel touches/i, 'Bas du dos contrôlé, sans te cambrer.', 'Mouvement lent, sans élan ni tirer sur la nuque.', 'Souffle quand tu contractes les abdos.'],
+  [/back extension|superman|hyperextension|locust/i, 'Monte jusqu’à l’alignement, pas au-delà.', 'Regard vers le sol, nuque dans l’axe.', 'Redescends en contrôlant.'],
+  [/lat pulldown|pull.?up|chin.?up|pulldown|muscle|flexed arm/i, 'Abaisse d’abord les épaules, loin des oreilles.', 'Tire les coudes vers le bas, poitrine sortie.', 'Redescends lentement jusqu’aux bras presque tendus.'],
+  [/face pull|reverse fly|rear delt|pull apart|external rotation|y-fly/i, 'Charge légère : ce sont de petits muscles.', 'Écarte en serrant l’arrière des épaules.', 'Pas d’élan avec le buste.'],
+  [/row|bench pull/i, 'Dos plat et buste stable.', 'Tire avec les coudes, serre les omoplates.', 'Allonge les bras lentement au retour.'],
+  [/shrug/i, 'Bras tendus, monte les épaules vers les oreilles.', 'Pause d’une seconde en haut.', 'Ne fais pas rouler les épaules.'],
+  [/raise/i, 'Coudes légèrement fléchis.', 'Monte jusqu’à hauteur d’épaules, sans élan.', 'Freine la descente.'],
+  [/fly|pec deck|svend/i, 'Garde une petite flexion des coudes.', 'Ouvre jusqu’à sentir la poitrine, sans forcer l’épaule.', 'Referme en contractant les pectoraux.'],
+  [/tricep|pushdown|skull|crab|dip/i, 'Coudes serrés et stables.', 'Tends les bras complètement sans claquer les coudes.', 'Descends lentement, sans forcer sur les épaules.'],
+  [/push.?up/i, 'Mains sous les épaules, corps en ligne droite.', 'Coudes à environ 45° du buste.', 'Trop dur ? Pose les genoux ou surélève les mains.'],
+  [/shoulder press|overhead|arnold|military|push press|landmine|handstand|halo|windmill|get up/i, 'Ventre et fessiers serrés, pas de cambrure.', 'Poignets au-dessus des coudes.', 'Pousse jusqu’en haut en soufflant, redescends en contrôle.'],
+  [/leg extension/i, 'Dos collé au dossier.', 'Tends les jambes sans donner de coup.', 'Redescends lentement.'],
+  [/press|pullover/i, 'Omoplates serrées et pieds ancrés.', 'Descends la charge avec contrôle, sans rebond.', 'Souffle en poussant. Avec une barre lourde, demande une parade.']
+];
+const CONSEIL_DEFAUT = ['Commence avec une charge que tu maîtrises.', 'Mouvement lent et complet, sans élan.', 'Souffle pendant l’effort et arrête en cas de douleur.'];
