@@ -7,6 +7,11 @@
   const GENRES = ['Femme', 'Homme', 'Non binaire', 'Je préfère ne pas dire'];
   const VIES = ['Étudiant(e)', 'Salarié(e)', 'Indépendant(e)', 'À la maison', 'Autre'];
   let boite, r = {}, envies = [];
+  /* Une question par rubrique choisie ; la réponse est gardée dans DB.data.reglages.objectifs */
+  const BUTS = { finances: ['Argent', ['Suivre mes dépenses', 'Épargner chaque mois', 'Financer un projet précis']], taches: ['Tâches', ['Mieux m’organiser', 'Arrêter de remettre à plus tard']],
+    objectifs: ['Objectifs', ['Un grand projet', 'Plusieurs petits progrès']], livres: ['Lecture', ['Commencer à lire', 'Lire plus régulièrement', 'Lire beaucoup', 'Découvrir des livres']],
+    priere: ['Prière', ['Être plus régulier', 'Suivre mes prières']], sommeil: ['Sommeil', ['Régler mes horaires', 'Dormir plus']], sport: ['Sport', ['Maigrir', 'Prendre du volume', 'Faire de la musculation', 'Rester en forme']],
+    repas: ['Repas', ['Manger plus équilibré', 'Suivre mes calories']], jeux: ['Jeux vidéo', ['Limiter mon temps', 'Suivre ma bibliothèque']], notes: ['Notes', ['Garder mes idées', 'Faire des listes']], habitude: ['Habitude', ['Réduire peu à peu', 'Arrêter']] };
 
   document.head.insertAdjacentHTML('beforeend', `<style>
   #ob{position:fixed;inset:0;z-index:1000;overflow:auto;background:#F3F4EF;color:#141821;--c:#fff;--d:#6B7281;--t:#D8DBD2}
@@ -45,10 +50,11 @@
     ecran(`${haut(1)}<h2>Faisons connaissance</h2><p>Pour que l'appli te parle à toi.</p>
       <label for="ob-prenom">Prénom</label><input id="ob-prenom" maxlength="30" value="${esc(r.prenom || '')}">
       <label for="ob-nom">Nom (facultatif)</label><input id="ob-nom" maxlength="30" value="${esc(r.nom || '')}">
+      <label for="ob-ne">Date de naissance (facultatif)</label><input id="ob-ne" type="date" max="${aujourdhui()}" value="${esc(r.naissance || '')}">
       <label>Tu es (facultatif)</label>${puces('ob-genre', GENRES, r.genre)}
       <label>Dans la vie, tu es…</label>${puces('ob-vie', VIES, r.situation)}
       <div class="bas"><button class="go" id="ob-go">Continuer</button></div>`);
-    const garder = () => { r.prenom = $('#ob-prenom').value.trim(); r.nom = $('#ob-nom').value.trim(); };
+    const garder = () => { r.prenom = $('#ob-prenom').value.trim(); r.nom = $('#ob-nom').value.trim(); r.naissance = $('#ob-ne').value; };
     for (const [id, cle] of [['ob-genre', 'genre'], ['ob-vie', 'situation']]) $('#' + id).onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       r[cle] = r[cle] === b.textContent ? '' : b.textContent;
@@ -72,9 +78,27 @@
     };
     $('#ob-retour').onclick = toi;
     $('#ob-passer').onclick = () => { envies = []; enregistrerProfil(); fermer(); };
-    $('#ob-go').onclick = preparer;
+    $('#ob-go').onclick = objectifs;
+  }
+  function objectifs() {
+    const choisies = envies.filter(id => BUTS[id]);
+    if (!choisies.length) return preparer();
+    r.objectifs = r.objectifs || {};
+    ecran(`${haut(3)}<h2>Tes objectifs</h2><p>Réponds à ce que tu veux.</p>${choisies.map(id => `<label>${BUTS[id][0]}</label>${puces('ob-b-' + id, BUTS[id][1], r.objectifs[id])}`).join('')}
+      ${envies.includes('sport') ? `<label for="ob-taille">Taille en cm (facultatif)</label><input id="ob-taille" type="number" min="80" max="250" value="${esc(r.taille || '')}"><label for="ob-poids">Poids en kg (facultatif)</label><input id="ob-poids" type="number" min="25" max="300" step="0.1" value="${esc(r.poids || '')}">` : ''}
+      <div class="bas"><button class="go" id="ob-go">Créer mon espace</button></div>`);
+    const garder = () => { if (envies.includes('sport')) { r.taille = $('#ob-taille').value; r.poids = $('#ob-poids').value; } };
+    choisies.forEach(id => $('#ob-b-' + id).onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      r.objectifs[id] = r.objectifs[id] === b.textContent ? '' : b.textContent;
+      $('#ob-b-' + id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.textContent === r.objectifs[id]));
+    });
+    $('#ob-retour').onclick = () => { garder(); choisir(); };
+    $('#ob-passer').onclick = () => { garder(); preparer(); };
+    $('#ob-go').onclick = () => { garder(); preparer(); };
   }
   function enregistrerProfil() {
+    if (+r.poids > 0 && !DB.liste('poids').length) DB.liste('poids').push({ date: aujourdhui(), kg: +r.poids });
     Object.assign(DB.data.reglages, Object.fromEntries(Object.entries(r).filter(([, v]) => v)));
     DB.data.interets = envies; DB.data.accueilFait = true; DB.enregistrer();
   }
