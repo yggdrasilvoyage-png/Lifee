@@ -14,8 +14,7 @@ registerModule({
       { id: 'repas', titre: 'Repas', valeur: fmtN(kcal) + ' kcal', sous: 'sur ' + fmtN(Number(DB.data.reglages.objectifKcal) || 2000) + ' aujourd’hui', image: 'banniere-repas' },
       { id: 'sport', titre: 'Sport', valeur: sport ? enHeures(sport) : 'Séance à faire', sous: 'aujourd’hui', image: 'banniere-sport' },
       { id: 'priere', titre: 'Prière', valeur: i >= 0 ? ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'][i] + ' · ' + h[i] : 'Horaires', sous: i >= 0 ? 'prochaine prière' : 'touche pour les voir', image: 'priere-fond' },
-      { id: 'habitude', titre: 'Habitude à réduire', valeur: serie + (serie > 1 ? ' jours' : ' jour'), sous: 'compteur privé', image: 'banniere-habitude' },
-      { id: 'defis', titre: 'Défis', valeur: 'Défi du jour', sous: 'gagne des points et des badges', image: 'banniere-seance' }
+      { id: 'habitude', titre: 'Mes habitudes', valeur: serie + (serie > 1 ? ' jours' : ' jour'), sous: 'compteur privé', image: 'banniere-habitude' }
     ]);
   }
 });
