@@ -144,6 +144,8 @@
 
   function fermer() {
     if (!lecteur) return;
+    lecteur.sauver?.();
+    removeEventListener('pagehide', lecteur.sauver);
     lecteur.urls.forEach(URL.revokeObjectURL);
     lecteur.el.remove();
     removeEventListener('resize', lecteur.redim);
@@ -167,63 +169,112 @@
     el.innerHTML = `<header><button data-a="sortir">← Livres</button><span><button data-a="reglages" aria-label="Taille du texte et options">Aa</button><button data-a="theme" aria-label="Mode clair ou sombre">☾</button></span></header>
       <div class="ep-menu" hidden><button data-a="moins">A−</button><button data-a="plus">A+</button><button data-a="fiche">Fiche du livre</button></div>
       <select class="ep-chapitre" aria-label="Chapitre">${parties.map((p, i) => `<option value="${i}">${esc(p.titre || 'Partie ' + (i + 1) + ' sur ' + parties.length)}</option>`).join('')}</select>
-      <div class="ep-zone"><div class="ep-texte"></div></div>
-      <footer><div class="ep-barre"><i></i></div><div><button data-a="avant">‹ Précédent</button><strong></strong><button data-a="apres">Suivant ›</button></div></footer>`;
+      <div class="ep-zone" tabindex="0"><button class="ep-precedent" data-a="precedent" hidden>↑ Chapitre précédent</button><div class="ep-texte"></div></div>
+      <footer><div class="ep-barre"><i></i></div><div><span></span><strong></strong></div></footer>`;
     document.body.append(el);
     document.body.style.overflow = 'hidden';
     history.pushState({ lecteur: true }, '');
-    const zone = el.querySelector('.ep-zone'), texte = el.querySelector('.ep-texte');
-    let partie = Math.min(x.pos?.partie || 0, parties.length - 1), frac = x.pos?.frac || 0, n = 0, nb = 1, pas = 0, occupe = false;
+    const zone = el.querySelector('.ep-zone'), texte = el.querySelector('.ep-texte'), precedent = el.querySelector('.ep-precedent');
+    const debut = Math.min(x.pos?.partie || 0, parties.length - 1);
+    let occupe = false, pret = false, minuterie, generation = 0;
     const L = lecteur = { el, urls: [] };
+    x.vu = Date.now(); DB.enregistrer();          // pour « Reprendre la lecture »
 
+    const sections = () => [...texte.children];
+    /* Position : le chapitre en haut de l'écran et la part déjà défilée dans ce chapitre */
+    function position() {
+      const haut = zone.scrollTop;
+      const s = sections().filter(v => v.offsetTop <= haut + 2).pop() || sections()[0];
+      if (!s) return null;
+      return { partie: Number(s.dataset.i), frac: Math.max(0, Math.min(1, (haut - s.offsetTop) / Math.max(1, s.offsetHeight))) };
+    }
     function montrer() {
-      texte.style.transform = `translateX(${-n * pas}px)`;
-      const avant = parties.slice(0, partie).reduce((s, p) => s + p.len, 0);
-      const fini = partie === parties.length - 1 && n === nb - 1;
-      const pc = fini ? 100 : Math.min(99, Math.round((avant + parties[partie].len * n / nb) / total * 100));
+      const p = position(); if (!p) return null;
+      const dernier = sections().pop();
+      const fini = Number(dernier.dataset.i) === parties.length - 1 && zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 4;
+      const avant = parties.slice(0, p.partie).reduce((s, v) => s + v.len, 0);
+      const pc = fini ? 100 : Math.min(99, Math.round((avant + parties[p.partie].len * p.frac) / total * 100));
       el.querySelector('footer strong').textContent = pc + ' %';
+      el.querySelector('footer span').textContent = 'Chapitre ' + (p.partie + 1) + ' sur ' + parties.length;
       el.querySelector('.ep-barre i').style.width = pc + '%';
-      const l = livre(id);
-      if (l) { l.page = pc; l.pos = { partie, frac: n / nb }; DB.enregistrer(); }
+      el.querySelector('.ep-chapitre').value = p.partie;
+      return { pc, p };
     }
-    function mesurer() {
-      texte.style.transform = 'none';
-      texte.style.setProperty('--h', zone.clientHeight + 'px');
-      texte.style.columnWidth = zone.clientWidth + 'px';
-      pas = zone.clientWidth + 40;
-      nb = Math.max(1, Math.round((texte.scrollWidth + 40) / pas));
-      n = Math.min(nb - 1, Math.max(0, Math.round(frac * nb)));
-      montrer();
+    L.sauver = () => {
+      clearTimeout(minuterie);
+      if (!pret) return;
+      const v = montrer(), l = livre(id);
+      if (v && l) { l.page = v.pc; l.pos = v.p; DB.enregistrer(); }
+    };
+    async function chapitre(i) {
+      const d = page(await zip.texte(parties[i].href)), corps = tous(d, 'body')[0];
+      const s = document.createElement('section'); s.dataset.i = i;
+      if (corps) await recopier(corps, s, zip, parties[i].href, L.urls);
+      await Promise.all([...s.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
+      return s;
     }
-    async function charger() {
-      occupe = true;
-      const d = page(await zip.texte(parties[partie].href)), corps = tous(d, 'body')[0];
-      const anciennes = L.urls.splice(0), neuf = document.createDocumentFragment();
-      if (corps) await recopier(corps, neuf, zip, parties[partie].href, L.urls);
-      texte.replaceChildren(neuf);
-      anciennes.forEach(URL.revokeObjectURL);
-      await Promise.all([...texte.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
-      el.querySelector('.ep-chapitre').value = partie;
-      if (lecteur === L) mesurer();
-      occupe = false;
-    }
-    function tourner(sens) {
+    /* Quand on approche de la fin, le chapitre suivant s'ajoute en dessous */
+    async function completer() {
       if (occupe) return;
-      if (n + sens >= 0 && n + sens < nb) { n += sens; frac = n / nb; montrer(); return; }
-      if (partie + sens < 0 || partie + sens >= parties.length) return;
-      partie += sens; frac = sens > 0 ? 0 : 1; charger();
+      occupe = true;
+      const g = generation;
+      while (lecteur === L && g === generation) {
+        const i = Number(sections().pop().dataset.i) + 1;
+        if (i >= parties.length || zone.scrollHeight - zone.scrollTop - zone.clientHeight > zone.clientHeight * 1.5) break;
+        const s = await chapitre(i);
+        if (g === generation) texte.append(s);
+      }
+      if (g === generation) occupe = false;
     }
-    function taille(pas_) {
-      const t = Math.min(28, Math.max(14, (DB.data.reglages.tailleLecture || 18) + pas_));
+    async function aller(i, frac) {
+      const g = ++generation;
+      occupe = true; pret = false;
+      const s = await chapitre(i);
+      if (g !== generation || lecteur !== L) return;
+      texte.replaceChildren(s);
+      precedent.hidden = i === 0;
+      zone.scrollTop = 0;
+      occupe = false;
+      await completer();
+      if (g !== generation) return;
+      zone.scrollTop = frac > 0 ? s.offsetTop + frac * s.offsetHeight : 0;
+      pret = true;
+      L.sauver();
+    }
+    async function remonter() {
+      if (occupe) return;
+      occupe = true;
+      const g = generation, i = Number(sections()[0].dataset.i) - 1;
+      const s = await chapitre(i);
+      if (g !== generation) return;
+      const avant = zone.scrollHeight, haut = zone.scrollTop;
+      texte.prepend(s);
+      precedent.hidden = i === 0;
+      /* on reste à la jonction : la fin du chapitre précédent est juste au-dessus */
+      zone.scrollTop = Math.max(0, haut + zone.scrollHeight - avant - zone.clientHeight * .7);
+      occupe = false;
+      L.sauver();
+    }
+    zone.onscroll = () => {
+      if (!pret) return;
+      montrer(); completer();
+      clearTimeout(minuterie); minuterie = setTimeout(L.sauver, 300);
+    };
+    function taille(ajout) {
+      const t = Math.min(28, Math.max(14, (DB.data.reglages.tailleLecture || 18) + ajout)), p = ajout && position();
       texte.style.fontSize = t + 'px';
-      if (pas_) { DB.data.reglages.tailleLecture = t; DB.enregistrer(); frac = n / nb; mesurer(); }
+      if (p) {
+        DB.data.reglages.tailleLecture = t; DB.enregistrer();
+        const s = sections().find(v => Number(v.dataset.i) === p.partie);
+        zone.scrollTop = s.offsetTop + p.frac * s.offsetHeight;
+        L.sauver();
+      }
     }
 
     el.onclick = e => {
       const a = e.target.closest('button')?.dataset.a;
       if (a === 'sortir') history.back();
-      else if (a === 'avant') tourner(-1);
-      else if (a === 'apres') tourner(1);
+      else if (a === 'precedent') remonter();
       else if (a === 'reglages') el.querySelector('.ep-menu').hidden ^= 1;
       else if (a === 'moins') taille(-2);
       else if (a === 'plus') taille(2);
@@ -233,38 +284,73 @@
         DB.data.reglages.theme = t; DB.enregistrer(); document.documentElement.dataset.theme = t;
       }
     };
-    el.querySelector('.ep-chapitre').onchange = e => { partie = Number(e.target.value); frac = 0; charger(); };
-    let x0 = null;
-    zone.ontouchstart = e => { x0 = e.touches[0].clientX; };
-    zone.ontouchend = e => {
-      const d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null;
-      if (Math.abs(d) > 45) tourner(d < 0 ? 1 : -1);
-    };
-    L.redim = () => { frac = n / nb; mesurer(); };
-    L.touche = e => { if (e.key === 'ArrowRight') tourner(1); else if (e.key === 'ArrowLeft') tourner(-1); };
-    addEventListener('resize', L.redim);
-    addEventListener('keydown', L.touche);
+    el.querySelector('.ep-chapitre').onchange = e => aller(Number(e.target.value), 0).catch(console.error);
+    addEventListener('pagehide', L.sauver);
     taille(0);
-    charger().catch(err => { console.error(err); occupe = false; message('Impossible d’ouvrir ce livre'); });
+    zone.focus();
+    aller(debut, x.pos?.frac || 0).catch(err => { console.error(err); occupe = false; message('Impossible d’ouvrir ce livre'); });
   }
 
-  /* --- Branchement sur la page Livres --- */
+  /* --- Nouvelle page Livres (la fiche d'un livre reste celle de modules/livres.js) ---
+     L'ordre d'affichage est l'ordre de DB.data.livres. */
+  const termine = l => l.page >= l.pages;
+  const pc = l => l.pages > 0 ? Math.min(100, Math.round(l.page / l.pages * 100)) : 0;
+  const barre = p => `<div class="bib-barre" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+  const couv = (l, cl) => l.photo ? `<img class="bib-couv ${cl}" src="${esc(l.photo)}" alt="">`
+    : `<span class="bib-couv ${cl}" style="background:hsl(${[...l.titre].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)} 40% 34%)">${cl === 'mini' ? '' : esc(l.titre)}</span>`;
+
   const m = modules.find(v => v.id === 'livres'), origine = m.afficher;
   m.afficher = el => {
     origine.call(m, el);
     const r = el.querySelector('.lv'), ancien = r.onclick;
-    let ouverte = null;
+    let ouverte = null, onglet = 'encours', ranger = false, feuille = null;
+
+    const duOnglet = () => DB.liste('livres').filter(l => termine(l) === (onglet === 'lus'));
+
+    function biblio() {
+      const tous_ = DB.liste('livres'), l = duOnglet();
+      const encours = tous_.filter(x => !termine(x));
+      const reprise = [...encours].filter(x => x.vu).sort((a, b) => b.vu - a.vu)[0] || encours.find(x => x.epub);
+      const onglets = `<div class="lv-onglets">${[['encours', 'En cours', encours.length], ['lus', 'Lus', tous_.length - encours.length]].map(([k, t, n]) => `<button data-b="onglet" data-v="${k}" aria-pressed="${onglet === k}">${t} · ${n}</button>`).join('')}</div>`;
+      let page_;
+      if (ranger) {
+        page_ = `<div class="bib-tete"><h1>Organiser</h1><button class="bib-vert" data-b="fin">Terminé</button></div><p class="date">Le premier de la liste s’affiche en premier.</p>${onglets}
+          ${l.map((x, i) => `<div class="bib-carte bib-ligne">${couv(x, 'mini')}<div class="bib-nom"><b>${esc(x.titre)}</b><small>${esc(x.auteur)}</small></div>
+            <button class="bib-rond" data-b="haut" data-id="${x.id}" aria-label="Monter ${esc(x.titre)}" ${i ? '' : 'disabled'}>▲</button>
+            <button class="bib-rond" data-b="bas" data-id="${x.id}" aria-label="Descendre ${esc(x.titre)}" ${i < l.length - 1 ? '' : 'disabled'}>▼</button>
+            <button class="bib-rond rouge" data-b="supprimer" data-id="${x.id}" aria-label="Supprimer ${esc(x.titre)}">🗑</button></div>`).join('') || '<p class="date">Aucun livre ici.</p>'}`;
+      } else {
+        page_ = `<div class="bib-tete"><h1>Livres</h1>${tous_.length ? '<button class="bib-pilule" data-b="ranger">⇅ Organiser</button>' : ''}</div>
+          ${reprise ? `<div class="bib-carte bib-reprise">${couv(reprise, 'grande')}<div class="bib-nom"><small>REPRENDRE LA LECTURE</small><b>${esc(reprise.titre)}</b><small>${esc(reprise.auteur)}${reprise.auteur ? ' · ' : ''}${pc(reprise)} %</small>${barre(pc(reprise))}<button class="bib-vert" data-b="ouvrir" data-id="${reprise.id}">▶ Continuer</button></div></div>` : ''}
+          ${onglets}<div class="bib-grille">${l.map(x => `<div class="bib-livre"><button class="bib-ouvrir" data-b="ouvrir" data-id="${x.id}" aria-label="${esc(x.titre)}">${couv(x, '')}</button>
+            <button class="bib-points" data-b="menu" data-id="${x.id}" aria-label="Options : ${esc(x.titre)}">⋯</button>${barre(pc(x))}<small>${x.epub ? pc(x) + ' %' : 'p. ' + x.page + ' / ' + x.pages}</small></div>`).join('')}
+            <div class="bib-livre"><button class="bib-couv bib-plus" data-b="ajouter">+<br>Ajouter</button></div></div>`;
+      }
+      let bas = '';
+      const x = feuille && feuille.id ? livre(feuille.id) : null;
+      if (feuille?.type === 'ajouter') bas = `<label class="btn ep-importer">📂 Importer un livre (EPUB)<input type="file" accept=".epub,application/epub+zip" hidden></label><button class="btn second" data-b="papier">+ Ajouter un livre papier</button>`;
+      if (feuille?.type === 'menu' && x) bas = `<b>${esc(x.titre)}</b>${x.epub ? `<button class="btn" data-b="ouvrir" data-id="${x.id}">📖 Lire</button>` : ''}<button class="btn second" data-b="fiche" data-id="${x.id}">Modifier la fiche</button><button class="btn bib-danger" data-b="supprimer" data-id="${x.id}">🗑 Supprimer</button>`;
+      if (feuille?.type === 'supprimer' && x) bas = `<b>Supprimer « ${esc(x.titre)} » ?</b><small>Le livre et sa progression seront effacés.</small><button class="btn bib-danger" data-b="confirmer" data-id="${x.id}">Supprimer</button>`;
+      r.innerHTML = `<div class="bib">${page_}${bas ? `<div class="bib-fond" data-b="fermer"><div class="bib-feuille" role="dialog">${bas}<button class="btn second" data-b="fermer">Annuler</button></div></div>` : ''}</div>`;
+    }
+
+    function fiche_(id) {
+      ouverte = id; feuille = null; ranger = false;
+      ancien.call(r, { target: { closest: () => ({ dataset: { ouvrir: String(id || 0) } }) } });
+    }
+    function ouvrir(id) {
+      const l = livre(id); if (!l) return;
+      feuille = null;
+      if (l.epub) { ouverte = id; biblio(); return void lire(id, apresLecteur(id)); }
+      l.vu = Date.now(); DB.enregistrer(); fiche_(id);
+    }
+    /* après fermeture du lecteur la page est reconstruite : « Fiche du livre » vise la nouvelle */
+    const apresLecteur = id => () => document.querySelector('#vue .lv')?.dispatchEvent(new CustomEvent('ep-fiche', { detail: id }));
+    r.addEventListener('ep-fiche', e => fiche_(e.detail));
 
     function decorer() {
-      const ajout = r.querySelector('.btn[data-ouvrir="0"]');
-      if (ajout && !r.querySelector('.ep-importer')) {
-        r.querySelectorAll('.lv-livre').forEach(b => {
-          const l = livre(Number(b.dataset.ouvrir)), s = b.querySelector('.lv-tube + small');
-          if (l && s) s.textContent = l.epub ? l.page + ' % · automatique' : s.textContent + ' · à la main';
-        });
-        ajout.textContent = '+ Ajouter un livre papier'; ajout.classList.add('second');
-        ajout.insertAdjacentHTML('beforebegin', '<label class="btn ep-importer">📂 Importer un livre (EPUB)<input type="file" accept=".epub,application/epub+zip" hidden></label>');
-      }
+      if (r.querySelector('.bib')) return;
+      if (r.querySelector('.btn[data-ouvrir="0"]')) return biblio();      // la liste d'origine : on la remplace
       const champs = r.querySelector('form .lv-2');
       if (champs && ouverte && livre(ouverte)?.epub) {
         champs.hidden = true; champs.style.display = 'none';
@@ -274,20 +360,36 @@
     new MutationObserver(decorer).observe(r, { childList: true });
     decorer();
 
-    const fiche = id => () => {
-      const vue = document.querySelector('#vue .lv'); if (!vue) return;
-      vue.dispatchEvent(new CustomEvent('ep-fiche', { detail: id }));
-    };
-    r.addEventListener('ep-fiche', e => { ouverte = e.detail; ancien.call(r, { target: { closest: () => ({ dataset: { ouvrir: String(e.detail) } }) } }); });
-
     r.onclick = e => {
+      const c = e.target.closest('[data-b]');
+      if (c) {
+        const a = c.dataset.b, id = Number(c.dataset.id) || null;
+        /* un clic dans la feuille ne la ferme pas, seulement le fond ou « Annuler » */
+        if (a === 'fermer' && c.classList.contains('bib-fond') && e.target !== c) return;
+        if (a === 'ouvrir') return ouvrir(id);
+        if (a === 'fiche') return fiche_(id);
+        if (a === 'papier') return fiche_(null);
+        if (a === 'onglet') onglet = c.dataset.v;
+        else if (a === 'ranger') { ranger = true; window.scrollTo(0, 0); }
+        else if (a === 'fin') ranger = false;
+        else if (a === 'fermer') feuille = null;
+        else if (a === 'ajouter') feuille = { type: 'ajouter' };
+        else if (a === 'menu' || a === 'supprimer') feuille = { type: a, id };
+        else if (a === 'confirmer') {
+          DB.data.livres = DB.liste('livres').filter(l => l.id !== id); DB.enregistrer();
+          base('readwrite', s => s.delete(id)).catch(console.error);
+          feuille = null; message('Livre supprimé');
+        } else if (a === 'haut' || a === 'bas') {
+          const l = duOnglet(), i = l.findIndex(x => x.id === id), autre = l[i + (a === 'haut' ? -1 : 1)];
+          if (autre) {
+            const t = DB.liste('livres'), p = t.findIndex(x => x.id === id), q = t.findIndex(x => x.id === autre.id);
+            [t[p], t[q]] = [t[q], t[p]]; DB.enregistrer();
+          }
+        }
+        return biblio();
+      }
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('ep-lire')) return void lire(ouverte, () => {});
-      if (b.dataset.ouvrir !== undefined) {
-        ouverte = Number(b.dataset.ouvrir) || null;
-        /* après fermeture du lecteur la page est reconstruite : « Fiche du livre » vise la nouvelle */
-        if (ouverte && livre(ouverte)?.epub) { const id = ouverte; return void lire(id, fiche(id)); }
-      }
       const supprime = 'sup' in b.dataset ? ouverte : null;
       ancien.call(r, e);
       if (supprime && !livre(supprime)) base('readwrite', s => s.delete(supprime)).catch(console.error);
@@ -297,7 +399,7 @@
       if (!e.target.closest('.ep-importer')) return couverture.call(r, e);
       const f = e.target.files[0]; if (!f) return;
       message('Importation…');
-      importer(f).then(() => naviguer()).catch(err => { console.error(err); message(err.message || 'Import impossible'); e.target.value = ''; });
+      importer(f).then(() => naviguer()).catch(err => { console.error(err); message(err.message || 'Import impossible'); feuille = null; biblio(); });
     };
   };
 
@@ -313,14 +415,42 @@
   .ep header span{display:flex;gap:8px}
   .ep-menu{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.ep-menu[hidden]{display:none}
   .ep-chapitre{align-self:center;max-width:100%;margin:8px 0;text-align:center;color:var(--d)!important;background:transparent!important;font-size:.85rem}
-  .ep-zone{flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
-  .ep-texte{height:100%;column-gap:40px;column-fill:auto;font-family:Georgia,'Noto Serif',serif;line-height:1.65;overflow-wrap:break-word}
+  .ep-zone{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;outline:0}
+  .ep-texte{font-family:Georgia,'Noto Serif',serif;line-height:1.65;overflow-wrap:break-word}
   .ep-texte h1,.ep-texte h2,.ep-texte h3{line-height:1.3;font-size:1.3em;margin:.2em 0 .8em}
   .ep-texte p{margin:0 0 .8em}
   .ep .ep-texte *{color:var(--e)!important}
-  .ep-texte img{display:block;max-width:100%;max-height:var(--h);margin:0 auto;break-inside:avoid}
+  .ep-texte img{display:block;max-width:100%;max-height:75vh;margin:0 auto}
+  .ep-texte section{padding-bottom:32px}
+  .ep .ep-precedent{display:block;margin:4px auto 16px}.ep .ep-precedent[hidden]{display:none}
+  .ep footer span{color:var(--d);font-size:.85rem}
   .ep-texte table{max-width:100%}.ep-texte pre{white-space:pre-wrap}
   .ep-barre{height:8px;border-radius:999px;background:var(--t);overflow:hidden;margin:10px 0}
   .ep-barre i{display:block;height:100%;background:#aef20a}`;
+  style.textContent += `
+  .bib{--c:#fff;--e:#151715;--d:#6e736b;--t:#e3e6de}
+  html[data-theme="sombre"] .bib{--c:#1d202b;--e:#fff;--d:#9ca2b2;--t:#2a2e3b}
+  .bib button{font:inherit;color:inherit;cursor:pointer}
+  .bib small{display:block;color:var(--d);font-size:.8rem;margin-top:3px}
+  .bib-tete{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.bib-tete h1{margin:0}
+  .bib .bib-pilule{border:0;border-radius:999px;background:var(--c);color:var(--e);font-weight:600;padding:10px 16px}
+  .bib .bib-vert{border:0;border-radius:999px;background:#aef20a;color:#10140a;font-weight:700;padding:10px 18px}
+  .bib-carte{background:var(--c);color:var(--e);border-radius:22px;padding:12px;margin-bottom:10px}
+  .bib-reprise,.bib-ligne{display:flex;gap:14px;align-items:center}.bib-nom{flex:1;min-width:0;overflow-wrap:anywhere}
+  .bib-reprise b{display:block;font-size:1.15rem;margin-top:4px}.bib-reprise .bib-vert{margin-top:8px}
+  .bib-couv{display:block;width:100%;aspect-ratio:2/3;border-radius:10px;object-fit:cover;color:#fff;font-weight:700;font-size:.85rem;padding:8px;box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere;text-align:left;box-shadow:0 5px 12px #0003}
+  img.bib-couv{padding:0}.bib-couv.grande{width:96px;flex:none}.bib-couv.mini{width:40px;flex:none;padding:0}
+  .bib-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+  .bib-livre{position:relative;min-width:0}.bib .bib-ouvrir{display:block;width:100%;padding:0;border:0;background:none}
+  .bib .bib-points{position:absolute;right:0;top:0;width:44px;height:36px;border:0;background:none;color:#fff;font-weight:700;text-shadow:0 0 4px #000,0 0 8px #000;font-size:1.3rem}
+  .bib button.bib-plus{background:none;border:2px dashed var(--d);color:var(--d);text-align:center;box-shadow:none}
+  .bib-barre{height:7px;border-radius:999px;background:var(--t);margin-top:8px;overflow:hidden}.bib-barre i{display:block;height:100%;background:#aef20a}
+  .bib .bib-rond{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--t);color:var(--e);padding:0}
+  .bib .bib-rond.rouge{background:#ff4d4f33}.bib .bib-rond:disabled{opacity:.3}
+  .bib-fond{position:fixed;inset:0;z-index:5000;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+  .bib-feuille{width:100%;max-width:520px;max-height:85vh;overflow-y:auto;box-sizing:border-box;background:var(--c);color:var(--e);border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;text-align:center}
+  .bib-feuille .btn{margin:0;box-sizing:border-box}
+  .bib .btn.bib-danger{background:#ff4d4f;border-color:#ff4d4f;color:#fff}
+  body:has(.bib-fond) nav{display:none}`;
   document.head.append(style);
 })();
