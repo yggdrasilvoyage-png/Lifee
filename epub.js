@@ -81,7 +81,13 @@
     const meta = nom => tous(opf, nom)[0]?.textContent.trim() || '';
     const idCouv = tous(opf, 'meta').find(m => m.getAttribute('name') === 'cover')?.getAttribute('content');
     const couv = [...manifeste.values()].find(i => i.props.includes('cover-image')) || manifeste.get(idCouv);
-    return { zip, parties, titre: meta('title'), auteur: meta('creator'), couv: couv?.type.startsWith('image/') ? couv : null };
+    /* Résumé et année, quand le fichier les contient */
+    const brut = meta('description');
+    const resume = brut ? new DOMParser().parseFromString(brut.replace(/<\/(p|div)>|<br\s*\/?>/gi, '$& '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim().slice(0, 3000) : '';
+    const dates = tous(opf, 'date').filter(d => !/modif/i.test(d.getAttribute('opf:event') || d.getAttribute('event') || ''));
+    const an = Number(/\d{4}/.exec(dates[0]?.textContent || '')?.[0]);
+    const annee = an > 1000 && an <= new Date().getFullYear() ? an : 0;
+    return { zip, parties, resume, annee, titre: meta('title'), auteur: meta('creator'), couv: couv?.type.startsWith('image/') ? couv : null };
   }
 
   function vignette(octets, type) {
@@ -108,12 +114,22 @@
     if (!deja) {
       const photo = a.couv ? await vignette(await a.zip.octets(a.couv.href), a.couv.type) : '';
       const avant = livres();
-      DB.data.livres = [...avant, { id, titre, auteur, info: 'Livre importé', pages: 100, page: 0, photo, epub: true, pos: { partie: 0, frac: 0 } }];
+      DB.data.livres = [...avant, { id, titre, auteur, info: a.resume, annee: a.annee, pages: 100, page: 0, photo, epub: true, pos: { partie: 0, frac: 0 } }];
       if (!DB.enregistrer()) { DB.data.livres = avant; await base('readwrite', s => s.delete(id)); return; }
     }
+    else completer_(deja, a);
     message(deja ? 'Livre déjà là : fichier mis à jour' : 'Livre ajouté');
     navigator.storage?.persist?.();
   }
+
+  /* Ajoute résumé et année à la fiche, sans écraser ce que la personne a écrit */
+  function completer_(l, a) {
+    const cible = livre(l.id); if (!cible) return;
+    if (!cible.info || cible.info === 'Livre importé') cible.info = a.resume;
+    cible.annee = a.annee;
+    DB.enregistrer();
+  }
+  const nouveau = l => l.epub && !l.page && !l.pos?.partie && !l.pos?.frac;
 
   /* --- Le lecteur --- */
   const PERMIS = new Set('p h1 h2 h3 h4 h5 h6 div span section article em i strong b u sup sub br hr ul ol li blockquote table tbody thead tr td th figure figcaption small pre code'.split(' '));
@@ -303,17 +319,45 @@
   m.afficher = el => {
     origine.call(m, el);
     const r = el.querySelector('.lv'), ancien = r.onclick;
-    let ouverte = null, onglet = 'encours', ranger = false, feuille = null;
+    let ouverte = null, onglet = 'encours', ranger = false, feuille = null, detail = null, deplie = false;
+    const infos = {};   // nombre de parties et durée, relus dans le fichier
+
+    /* Présentation d'un livre pas encore commencé */
+    function presentation(x) {
+      const i = infos[x.id], resume = x.info && x.info !== 'Livre importé' ? x.info : '';
+      const cases = [[x.annee, 'Sortie'], [i?.parties, 'Parties'], [i?.duree, 'Lecture']].filter(c => c[0]);
+      return `<div class="bib-detail"><div class="bib-lueur" style="${x.photo ? `background-image:url(${esc(x.photo)})` : ''}"></div>
+        <div class="bib-corps"><div class="bib-tete"><button class="bib-pilule" data-b="retour">← Livres</button><button class="bib-pilule" data-b="menu" data-id="${x.id}" aria-label="Options">⋯</button></div>
+        <div class="bib-zoom">${couv(x, '')}</div><h1>${esc(x.titre)}</h1><p class="bib-auteur">${esc(x.auteur || 'Auteur inconnu')}</p>
+        ${cases.length ? `<div class="bib-faits">${cases.map(([v, t]) => `<div class="bib-carte"><b>${v}</b><small>${t}</small></div>`).join('')}</div>` : ''}
+        <div class="bib-carte bib-resume"><b>De quoi ça parle ?</b>${resume
+          ? `<p class="${deplie ? '' : 'court'}">${esc(resume)}</p>${resume.length > 200 ? `<button class="bib-suite" data-b="deplier">${deplie ? 'Réduire' : 'Lire la suite'}</button>` : ''}`
+          : `<p>Ce fichier ne contient pas de résumé.</p><button class="bib-suite" data-b="fiche" data-id="${x.id}">+ Écrire un résumé</button>`}</div></div>
+        <div class="bib-pied"><button class="bib-vert" data-b="lire" data-id="${x.id}">▶ Commencer</button></div></div>`;
+    }
+    async function relire(id) {
+      try {
+        const d = await base('readonly', s => s.get(id)); if (!d) return;
+        const texte = d.parties.filter(p => p.len > 200), n = d.parties.reduce((s, p) => s + p.len, 0);
+        const min = Math.max(1, Math.round(n / 1200));   // environ 200 mots par minute
+        infos[id] = { parties: texte.length || d.parties.length, duree: min < 60 ? '≈ ' + min + ' min' : '≈ ' + Math.round(min / 60) + ' h' };
+        if (livre(id)?.annee === undefined) completer_(livre(id), await analyser(d.tampon));   // livre importé avant cette version
+      } catch (e) { console.error(e); }
+      if (detail === id && r.isConnected && r.querySelector('.bib-detail')) biblio();
+    }
 
     const duOnglet = () => DB.liste('livres').filter(l => termine(l) === (onglet === 'lus'));
 
     function biblio() {
       const tous_ = DB.liste('livres'), l = duOnglet();
       const encours = tous_.filter(x => !termine(x));
-      const reprise = [...encours].filter(x => x.vu).sort((a, b) => b.vu - a.vu)[0] || encours.find(x => x.epub);
+      const reprise = encours.filter(x => x.vu && !nouveau(x)).sort((a, b) => b.vu - a.vu)[0];
       const onglets = `<div class="lv-onglets">${[['encours', 'En cours', encours.length], ['lus', 'Lus', tous_.length - encours.length]].map(([k, t, n]) => `<button data-b="onglet" data-v="${k}" aria-pressed="${onglet === k}">${t} · ${n}</button>`).join('')}</div>`;
       let page_;
-      if (ranger) {
+      const vu_ = detail && livre(detail);
+      if (vu_) {
+        page_ = presentation(vu_);
+      } else if (ranger) {
         page_ = `<div class="bib-tete"><h1>Organiser</h1><button class="bib-vert" data-b="fin">Terminé</button></div><p class="date">Le premier de la liste s’affiche en premier.</p>${onglets}
           ${l.map((x, i) => `<div class="bib-carte bib-ligne">${couv(x, 'mini')}<div class="bib-nom"><b>${esc(x.titre)}</b><small>${esc(x.auteur)}</small></div>
             <button class="bib-rond" data-b="haut" data-id="${x.id}" aria-label="Monter ${esc(x.titre)}" ${i ? '' : 'disabled'}>▲</button>
@@ -335,15 +379,17 @@
     }
 
     function fiche_(id) {
-      ouverte = id; feuille = null; ranger = false;
+      ouverte = id; feuille = null; ranger = false; detail = null;
       ancien.call(r, { target: { closest: () => ({ dataset: { ouvrir: String(id || 0) } }) } });
     }
     function ouvrir(id) {
       const l = livre(id); if (!l) return;
       feuille = null;
-      if (l.epub) { ouverte = id; biblio(); return void lire(id, apresLecteur(id)); }
+      if (nouveau(l)) { detail = id; deplie = false; biblio(); window.scrollTo(0, 0); return void relire(id); }
+      if (l.epub) return commencer(id);
       l.vu = Date.now(); DB.enregistrer(); fiche_(id);
     }
+    function commencer(id) { ouverte = id; feuille = null; detail = null; biblio(); lire(id, apresLecteur(id)); }
     /* après fermeture du lecteur la page est reconstruite : « Fiche du livre » vise la nouvelle */
     const apresLecteur = id => () => document.querySelector('#vue .lv')?.dispatchEvent(new CustomEvent('ep-fiche', { detail: id }));
     r.addEventListener('ep-fiche', e => fiche_(e.detail));
@@ -352,6 +398,7 @@
       if (r.querySelector('.bib')) return;
       if (r.querySelector('.btn[data-ouvrir="0"]')) return biblio();      // la liste d'origine : on la remplace
       const champs = r.querySelector('form .lv-2');
+      r.querySelector('form textarea')?.setAttribute('maxlength', '3000');
       if (champs && ouverte && livre(ouverte)?.epub) {
         champs.hidden = true; champs.style.display = 'none';
         if (!r.querySelector('.ep-lire')) r.querySelector('form').insertAdjacentHTML('beforebegin', '<button class="btn second ep-lire" type="button">📖 Lire</button>');
@@ -367,9 +414,12 @@
         /* un clic dans la feuille ne la ferme pas, seulement le fond ou « Annuler » */
         if (a === 'fermer' && c.classList.contains('bib-fond') && e.target !== c) return;
         if (a === 'ouvrir') return ouvrir(id);
+        if (a === 'lire') return commencer(id);
         if (a === 'fiche') return fiche_(id);
         if (a === 'papier') return fiche_(null);
         if (a === 'onglet') onglet = c.dataset.v;
+        else if (a === 'retour') detail = null;
+        else if (a === 'deplier') deplie = !deplie;
         else if (a === 'ranger') { ranger = true; window.scrollTo(0, 0); }
         else if (a === 'fin') ranger = false;
         else if (a === 'fermer') feuille = null;
@@ -378,7 +428,7 @@
         else if (a === 'confirmer') {
           DB.data.livres = DB.liste('livres').filter(l => l.id !== id); DB.enregistrer();
           base('readwrite', s => s.delete(id)).catch(console.error);
-          feuille = null; message('Livre supprimé');
+          feuille = null; detail = null; message('Livre supprimé');
         } else if (a === 'haut' || a === 'bas') {
           const l = duOnglet(), i = l.findIndex(x => x.id === id), autre = l[i + (a === 'haut' ? -1 : 1)];
           if (autre) {
@@ -451,6 +501,21 @@
   .bib-feuille{width:100%;max-width:520px;max-height:85vh;overflow-y:auto;box-sizing:border-box;background:var(--c);color:var(--e);border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;text-align:center}
   .bib-feuille .btn{margin:0;box-sizing:border-box}
   .bib .btn.bib-danger{background:#ff4d4f;border-color:#ff4d4f;color:#fff}
-  body:has(.bib-fond) nav{display:none}`;
+  body:has(.bib-fond) nav,body:has(.bib-detail) nav{display:none}
+  .bib-detail{position:fixed;inset:0;z-index:700;overflow-y:auto;background:var(--f);color:var(--e);text-align:center}
+  .bib{--f:#f6f7f4}html[data-theme="sombre"] .bib{--f:#0b0d17}
+  .bib-lueur{position:absolute;left:0;right:0;top:0;height:360px;background:#276e78 center/cover;filter:blur(30px);opacity:.4;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+  .bib-corps{position:relative;max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 18px 110px}
+  .bib-zoom{width:170px;margin:6px auto 14px;animation:bib-zoom .45s cubic-bezier(.2,.8,.2,1)}
+  .bib-zoom .bib-couv{font-size:1.5rem;padding:20px 14px;box-shadow:0 22px 40px #0007}.bib-zoom img.bib-couv{padding:0}
+  @keyframes bib-zoom{from{transform:scale(.55);opacity:.3}}
+  @media (prefers-reduced-motion:reduce){.bib-zoom{animation:none}}
+  .bib-detail h1{margin:0;overflow-wrap:anywhere}.bib .bib-auteur{color:var(--d);margin:4px 0 14px}
+  .bib-faits{display:flex;gap:8px}.bib-faits>div{flex:1}.bib-faits b{font-size:1.05rem}
+  .bib-resume{text-align:left;overflow-wrap:anywhere}.bib .bib-resume p{color:var(--d);font-size:.9rem;line-height:1.5;margin:6px 0}
+  .bib .bib-resume p.court{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .bib .bib-suite{border:0;background:none;padding:6px 0;font-weight:700;font-size:.85rem}
+  .bib-pied{position:fixed;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:484px;margin:0 auto}
+  .bib .bib-pied button{width:100%;padding:17px;font-size:1.05rem}`;
   document.head.append(style);
 })();
