@@ -23,6 +23,60 @@
   const sept = fin => [...Array(7)].map((_, k) => plus(fin, k - 6));            // les 7 jours qui se terminent à "fin"
   const moyenne = jours => { const l = jours.map(duJour).filter(Boolean); return l.length ? l.reduce((s, n) => s + Number(n.minutes), 0) / l.length : null; };
 
+  /* --- Durée conseillée selon l'âge (AASM, National Sleep Foundation) --- */
+  const age = () => {
+    const n = DB.data.profil?.naissance; if (!n) return null;
+    const d = new Date(n), t = new Date(); let a = t.getFullYear() - d.getFullYear();
+    if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) a--;
+    return a > 0 ? a : null;
+  };
+  const conseil = () => { const a = age(); return a && a < 14 ? [9, 11] : a && a < 18 ? [8, 10] : a >= 65 ? [7, 8] : [7, 9]; };
+  const pourAge = () => age() ? `à ${age()} ans` : 'aux adultes';
+  function avertissement(n) {
+    if (!n) return '';
+    const [mini_, maxi] = conseil(), m = Number(n.minutes);
+    if (m > maxi * 60) return `<div class="sm-alerte rouge" role="alert"><b>⚠️ Tu as trop dormi</b><p>${hm(m)}, soit ${ecart(m - maxi * 60)} de plus que le maximum conseillé ${pourAge()} (${maxi} h). Une fois de temps en temps, ce n’est pas grave.</p></div>`;
+    if (m < mini_ * 60) return `<div class="sm-alerte ${m < (mini_ - 1) * 60 ? 'rouge' : 'orange'}" role="alert"><b>⚠️ Tu n’as pas assez dormi</b><p>${hm(m)}, il te manque ${ecart(mini_ * 60 - m)} pour le minimum conseillé (${mini_} h).${n.date === aujourdhui() ? ' Essaie de te coucher plus tôt ce soir.' : ''}</p></div>`;
+    return '';
+  }
+  const ecart = m => m < 60 ? m + ' min' : hm(m);
+
+  /* --- « Je vais dormir » : on garde seulement l'heure du clic (DB.data.dodo), le compteur continue même appli fermée --- */
+  const heure = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const heureFR = d => heure(d).replace(':', ' h ');
+  const chrono = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(t % 60); };
+  let minuteur;
+  function ecranNuit(r) {
+    const debut = new Date(DB.data.dodo), [a, b] = conseil();
+    const apres = h => heureFR(new Date(debut.getTime() + h * 3600000));
+    r.innerHTML = `<h1>Sommeil</h1><div class="sm-nuit"><div class="lune" aria-hidden="true">🌙</div><p>Bonne nuit. Tu dors depuis</p>
+      <div class="sm-chrono" role="timer">${chrono(Date.now() - DB.data.dodo)}</div>
+      <p>Couché à ${heureFR(debut)}<br>Réveil conseillé entre ${apres(a)} et ${apres(b)}</p>
+      <button class="sm-btn" data-act="reveil">☀️ Je me suis réveillé</button>
+      <button class="sm-lien" data-act="annuler-dodo">Annuler (je ne dors pas)</button></div>`;
+    minuteur = setInterval(() => {
+      const c = r.querySelector('.sm-chrono');
+      if (!r.isConnected || !c || !DB.data.dodo) return clearInterval(minuteur);
+      c.textContent = chrono(Date.now() - DB.data.dodo);
+    }, 1000);
+  }
+  function reveil(r) {
+    const debut = new Date(DB.data.dodo), fin = new Date(), min = Math.round((fin - debut) / 60000);
+    const auj = aujourdhui(), liste = DB.liste('sommeil'), ancienne = liste.find(x => x.date === auj);
+    const finir = () => { delete DB.data.dodo; DB.enregistrer(); jour = auj; animer = true; dessiner(r); window.scrollTo(0, 0); };
+    if (min < 1) { message('Moins d’une minute : rien à enregistrer.'); return finir(); }
+    /* Bouton oublié : on propose de corriger l'heure avant d'enregistrer */
+    if (min > 840) {
+      message('Plus de 14 h : corrige l’heure du réveil.');
+      forme = { coucher: heure(debut), reveil: heure(fin) }; return finir();
+    }
+    if (ancienne && min < 180) { ancienne.minutes = Number(ancienne.minutes) + min; message('Sieste ajoutée à ta journée'); return finir(); }
+    if (ancienne && !confirm('Une nuit est déjà notée aujourd’hui. La remplacer ?')) return finir();
+    if (ancienne) liste.splice(liste.indexOf(ancienne), 1);
+    liste.push({ id: Date.now(), date: auj, coucher: heure(debut), reveil: heure(fin), minutes: min, note: 0 });
+    message('Nuit enregistrée'); finir();
+  }
+
   /* --- État de l'écran --- */
   let jour, forme, reglages, animer;
   function initial() {
@@ -75,7 +129,7 @@
     const auj = aujourdhui(), n = forme.id ? nuits().find(x => x.id === forme.id) : null;
     const prec = [...nuits()].sort((a, b) => b.date.localeCompare(a.date))[0];
     const d = n ? n.date : (jour <= auj ? jour : auj);
-    const c = n ? n.coucher : (prec ? prec.coucher : '23:00'), v = n ? n.reveil : (prec ? prec.reveil : '07:00');
+    const c = n ? n.coucher : forme.coucher || (prec ? prec.coucher : '23:00'), v = n ? n.reveil : forme.reveil || (prec ? prec.reveil : '07:00');
     const note = n ? Number(n.note) || 3 : 3;
     return `<form class="sm-form" id="sm-form" novalidate>
       <h2>${n ? 'Modifier la nuit' : 'Enregistrer ma nuit'}</h2>
@@ -93,6 +147,8 @@
   }
 
   function dessiner(r) {
+    clearInterval(minuteur);
+    if (DB.data.dodo) return ecranNuit(r);
     const auj = aujourdhui(), objH = objectifH(), objMin = objH * 60;
     const jours = sept(auj), n = duJour(jour);
     const m7 = moyenne(jours), m7avant = moyenne(sept(plus(auj, -7)));
@@ -110,6 +166,10 @@
         <button class="sm-rond" data-act="reglages" aria-label="Régler l'objectif de sommeil" aria-expanded="${reglages}">${SVG(IC.roue, 20)}</button></div>
       ${reglages ? `<div class="sm-reg"><label for="sm-obj">Objectif de sommeil (heures par nuit)</label>
         <input id="sm-obj" type="number" min="4" max="14" step="0.5" inputmode="decimal" value="${objH}"></div>` : ''}
+
+      <div class="sm-soir"><b>Prêt pour la nuit ?</b><p>Conseillé ${pourAge()} : ${conseil().join(' à ')} h${age() ? '' : ' (ajoute ta date de naissance dans ton profil)'}</p>
+        <button class="sm-btn vert" data-act="dormir">🌙 Je vais dormir</button></div>
+      ${avertissement(n)}
 
       ${anneau(n, objMin)}
       <p class="sm-heures">${n ? `${longue(n.date)}<br>Coucher ${esc(n.coucher)} · Réveil ${esc(n.reveil)}${n.note ? ' · Repos ' + esc(n.note) + '/5' : ''}`
@@ -162,7 +222,10 @@
   function agir(r, e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
-    if (a === 'jour') { jour = b.dataset.j; animer = true; dessiner(r); }
+    if (a === 'dormir') { DB.data.dodo = Date.now(); if (DB.enregistrer()) { forme = null; dessiner(r); window.scrollTo(0, 0); } }
+    else if (a === 'reveil') reveil(r);
+    else if (a === 'annuler-dodo') { delete DB.data.dodo; DB.enregistrer(); dessiner(r); }
+    else if (a === 'jour') { jour = b.dataset.j; animer = true; dessiner(r); }
     else if (a === 'ouvrir') { forme = {}; dessiner(r); }
     else if (a === 'modifier') { forme = { id: duJour(jour).id }; dessiner(r); }
     else if (a === 'annuler') { forme = null; dessiner(r); }
@@ -234,6 +297,15 @@ body:has(.sm) .retour{color:#A6A6A2}
 .sm-notes button{min-height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);font-weight:700}
 .sm-notes button[aria-pressed="true"]{background:#AEF20A;border-color:#AEF20A;color:#0A0A0A}
 .sm-form .sm-lien{display:block;margin:6px auto 0}
+.sm-soir,.sm-alerte{border-radius:24px;padding:16px;margin:12px 0;text-align:center}
+.sm-soir{background:rgba(255,255,255,.08)}.sm-soir>b{font-size:1.15rem}.sm-soir p{margin:4px 0 0}
+.sm .sm-btn.vert{background:#AEF20A;margin-top:12px}
+.sm-alerte{border:2px solid}.sm-alerte p{color:#fff;margin:6px 0 0}.sm-alerte b{font-size:1.1rem}
+.sm-alerte.rouge{background:#3a1214;border-color:#ff4d4f}.sm-alerte.rouge b{color:#ff7b7d}
+.sm-alerte.orange{background:#38240a;border-color:#ffa726}.sm-alerte.orange b{color:#ffb74d}
+.sm-nuit{text-align:center;padding-top:32px}.sm-nuit .lune{font-size:64px}
+.sm-chrono{font-size:4rem;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+.sm-nuit .sm-btn{margin-top:40px}
 `;
     document.head.appendChild(s);
   }
