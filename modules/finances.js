@@ -63,30 +63,39 @@
     const devBrut = DB.data.reglages.devise || 'DA', dev = esc(devBrut);
     const num = n => Math.abs(Number(n)).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
     const fmt = n => num(n) + ' ' + dev;
+    const fmtD = (n, d) => num(n) + ' ' + esc(d);
+    LifeeCartes.injecterStyle();
     const cpts = comptes();
     if (!fcpt || !cpts.some(c => c.id === fcpt)) fcpt = cpts[0].id;
     const nomDe = id => (cpts.find(c => c.id === id) || cpts[0]).nom;
     const tous = DB.liste('finances');
     const cid = t => (t.compte && cpts.some(c => c.id === t.compte)) ? t.compte : cpts[0].id;
+    const devDe = id => LifeeCartes.libelle(cpts.find(c => c.id === id) || cpts[0]);
+    const devOp = t => devDe(cid(t));
     const soldeDe = c => (c.solde0 || 0) + tous.filter(t => cid(t) === c.id).reduce((s, t) => s + (t.type === 'revenu' ? t.montant : -t.montant), 0);
 
     const [d1, d2] = plage();
     const ops = tous.filter(t => t.date >= d1 && t.date <= d2 && (ftype === 'tous' || t.type === ftype) && (fcompte === 'tous' || cid(t) === fcompte))
       .sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id);
-    const dep = ops.filter(t => t.type === 'depense').reduce((s, t) => s + t.montant, 0);
-    const rev = ops.filter(t => t.type === 'revenu').reduce((s, t) => s + t.montant, 0);
+    const par = {};   /* bilan par devise : pas de conversion, on ne mélange jamais deux devises */
+    ops.forEach(t => { const d = devOp(t), p = par[d] || (par[d] = { dep: 0, rev: 0 }); if (t.type === 'depense') p.dep += t.montant; else p.rev += t.montant; });
+    if (!Object.keys(par).length) par[devBrut] = { dep: 0, rev: 0 };
+    const plusieurs = Object.keys(par).length > 1;
+    const bilan = Object.entries(par).sort(([x], [y]) => (y === devBrut) - (x === devBrut)).map(([d, p]) => (plusieurs ? `<p class="f-bdev">${esc(d)}</p>` : '') +
+      `<div class="f-bilan"><div><small>Dépenses</small><strong>${fmtD(p.dep, d)}</strong></div><div><small>Revenus</small><strong class="pos">+${fmtD(p.rev, d)}</strong></div></div>`).join('');
     const net = {};
-    ops.forEach(t => { const k = t.date.slice(0, 7); net[k] = (net[k] || 0) + (t.type === 'revenu' ? t.montant : -t.montant); });
+    ops.forEach(t => { const k = t.date.slice(0, 7), d = devOp(t); net[k] = net[k] || {}; net[k][d] = (net[k][d] || 0) + (t.type === 'revenu' ? t.montant : -t.montant); });
+    const netTxt = k => Object.entries(net[k]).map(([d, n]) => (n < 0 ? '−' : '+') + fmtD(n, d)).join(' · ');
 
     const ligne = t => `<div class="f-ligne"><button type="button" class="f-op" aria-label="${esc(t.categorie)}, options">
         <span class="f-ic">${ico(t.categorie)}</span>
         <span class="f-t"><strong>${esc(t.categorie)}</strong><small>${esc(court(t.date))}${t.note ? ' · ' + esc(t.note) : ''}</small></span>
-        <span class="f-m"><strong class="${t.type === 'revenu' ? 'pos' : ''}">${t.type === 'revenu' ? '+' : '−'}${fmt(t.montant)}</strong><small>${esc(nomDe(cid(t)))}</small></span>
+        <span class="f-m"><strong class="${t.type === 'revenu' ? 'pos' : ''}">${t.type === 'revenu' ? '+' : '−'}${fmtD(t.montant, devOp(t))}</strong><small>${esc(nomDe(cid(t)))}</small></span>
       </button><div class="f-del"><button type="button" class="sup" data-id="${t.id}">Supprimer cette opération</button></div></div>`;
     let liste = '', cur = '';
     ops.slice(0, limite).forEach(t => {
       const k = t.date.slice(0, 7);
-      if (k !== cur) { cur = k; const n = net[k]; liste += `<div class="f-gr"><strong>${esc(cap(libelleMois(k)))}</strong><span>${n < 0 ? '−' : '+'}${fmt(n)}</span></div>`; }
+      if (k !== cur) { cur = k; liste += `<div class="f-gr"><strong>${esc(cap(libelleMois(k)))}</strong><span>${netTxt(k)}</span></div>`; }
       liste += ligne(t);
     });
     if (!ops.length) liste = '<p class="f-vide">Aucune opération sur cette période.</p>';
@@ -103,21 +112,23 @@
       ${filtres ? `<div class="f-panneau"><p class="f-lab">Type</p><div class="f-chips">${[['tous', 'Tout'], ['depense', 'Dépenses'], ['revenu', 'Revenus']].map(([v, l]) => `<button type="button" class="${ftype === v ? 'on' : ''}" data-ft="${v}">${l}</button>`).join('')}</div>
         <p class="f-lab">Compte</p><div class="f-chips"><button type="button" class="${fcompte === 'tous' ? 'on' : ''}" data-fc="tous">Tous</button>${cpts.map(c => `<button type="button" class="${fcompte === c.id ? 'on' : ''}" data-fc="${esc(c.id)}">${esc(c.nom)}</button>`).join('')}</div></div>` : ''}
 
-      <div class="f-cartes" id="f-cartes">${cpts.map(c => { const s = soldeDe(c); return `<article class="f-carte th-${esc(c.th || 'lime')}">
-        <div class="f-ch"><b>${esc(c.nom)}</b><button type="button" class="f-edit" data-id="${esc(c.id)}" aria-label="Modifier le solde de départ de ${esc(c.nom)}">${CHEV('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>')}</button></div>
-        <div class="f-solde">${s < 0 ? '−' : ''}${num(s)} <small>${dev}</small></div><p>${esc(c.sous || '')}</p></article>`; }).join('')}</div>
-      <div class="f-pts">${cpts.map(() => '<i></i>').join('')}</div>
+      <div class="f-cartes" id="f-cartes">${cpts.map(c => { const s = soldeDe(c);
+        const info = [c.sous, c.derniers4 ? '•••• ' + c.derniers4 : '', c.titulaire].filter(Boolean).map(esc).join(' · ');
+        return `<article class="f-carte ${LifeeCartes.classe(c)}">
+        <div class="f-ch"><span class="f-id">${LifeeCartes.logoHTML(c)}<b>${esc(c.nom)}</b></span><button type="button" class="f-edit" data-id="${esc(c.id)}" aria-label="Modifier la carte ${esc(c.nom)}">${CHEV('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>')}</button></div>
+        <div class="f-solde">${s < 0 ? '−' : ''}${num(s)} <small>${esc(LifeeCartes.libelle(c))}</small></div><p>${info}</p></article>`; }).join('')}<button type="button" class="f-carte-plus" id="f-addcarte">+ Ajouter une carte</button></div>
+      <div class="f-pts">${cpts.map(() => '<i></i>').join('')}<i></i></div>
 
       <div class="f-onglets" role="group" aria-label="Période">${PERIODES.map(([v, l]) => `<button type="button" data-p="${v}" aria-pressed="${periode === v}" class="${periode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${periode === 'mois' ? `<div class="f-mois"><button type="button" id="m-prec" aria-label="Mois précédent">${CHEV('<path d="M15 6l-6 6 6 6"/>')}</button><strong>${esc(cap(libelleMois(mois)))}</strong><button type="button" id="m-suiv" aria-label="Mois suivant">${CHEV('<path d="M9 6l6 6-6 6"/>')}</button></div>` : ''}
       ${periode === 'perso' ? `<div class="f-perso"><label>Du<input type="date" id="f-de" value="${esc(de)}"></label><label>Au<input type="date" id="f-a" value="${esc(a)}"></label></div>` : ''}
 
-      <div class="f-bilan"><div><small>Dépenses</small><strong>${fmt(dep)}</strong></div><div><small>Revenus</small><strong class="pos">+${fmt(rev)}</strong></div></div>
+      ${bilan}
       ${liste}
 
       <section class="f-ajout" id="f-form"><h2>Ajouter</h2>
         <div class="f-seg" id="f-seg"></div>
-        <div class="f-montant"><input id="f-montant" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Montant"><span>${dev}</span></div>
+        <div class="f-montant"><input id="f-montant" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Montant"><span id="f-dev"></span></div>
         <p class="f-lab c">Montant</p>
         <p class="f-lab">Compte</p><div class="f-chips" id="f-cc"></div>
         <p class="f-lab">Catégorie</p><div class="f-chips" id="f-cg"></div>
@@ -133,6 +144,7 @@
       el.querySelector('#f-cc').innerHTML = cpts.map(c => `<button type="button" data-cpt="${esc(c.id)}" class="${fcpt === c.id ? 'on' : ''}">${esc(c.nom)}</button>`).join('');
       el.querySelector('#f-cg').innerHTML = CATS[type].map(c => `<button type="button" data-cat="${esc(c)}" class="${fcat === c ? 'on' : ''}">${esc(c)}</button>`).join('');
       el.querySelector('#f-ajouter').textContent = type === 'revenu' ? 'Ajouter le revenu' : 'Ajouter la dépense';
+      el.querySelector('#f-dev').textContent = devDe(fcpt);
     };
     majForm();
     el.querySelector('#f-form').addEventListener('click', e => {
@@ -157,14 +169,25 @@
     const majPts = () => { const w = car.firstElementChild.getBoundingClientRect().width + 14;
       const i = Math.min(pts.length - 1, Math.max(0, Math.round(car.scrollLeft / w))); pts.forEach((p, k) => p.classList.toggle('on', k === i)); };
     car.scrollLeft = sl; car.addEventListener('scroll', majPts, { passive: true }); majPts();
+    const enregistrerCarte = (c, neuve) => {
+      if (neuve) cpts.push(c);
+      else Object.assign(cpts.find(x => x.id === c.id), c);
+      if (DB.enregistrer()) message(neuve ? 'Carte ajoutée' : 'Carte modifiée');
+      afficher(el);
+    };
+    const supprimerCarte = c => {
+      const autre = cpts.find(x => x.id !== c.id), liees = tous.filter(t => t.compte === c.id);
+      if (!confirm(liees.length ? 'Supprimer « ' + c.nom + ' » ? Ses ' + liees.length + ' opération(s) seront rattachées à « ' + autre.nom + ' ».' : 'Supprimer « ' + c.nom + ' » ?')) return false;
+      liees.forEach(t => { t.compte = autre.id; });
+      cpts.splice(cpts.findIndex(x => x.id === c.id), 1);
+      if (fcompte === c.id) fcompte = 'tous';
+      if (fcpt === c.id) fcpt = null;
+      DB.enregistrer(); message('Carte supprimée'); afficher(el);
+    };
     el.querySelectorAll('.f-edit').forEach(b => b.onclick = () => {
-      const c = cpts.find(x => x.id === b.dataset.id);
-      const r = prompt('Solde de départ de « ' + c.nom + ' » (' + devBrut + ') : ce que tu avais avant d\'utiliser l\'appli.', c.solde0 || 0);
-      if (r === null) return;
-      const v = parseFloat(String(r).replace(/\s/g, '').replace(',', '.'));
-      if (isNaN(v)) return message('Nombre invalide.');
-      c.solde0 = v; DB.enregistrer(); afficher(el);
+      LifeeCartes.editeur(cpts.find(x => x.id === b.dataset.id), { peutSupprimer: cpts.length > 1, surEnregistrer: c => enregistrerCarte(c, false), surSupprimer: supprimerCarte });
     });
+    el.querySelector('#f-addcarte').onclick = () => LifeeCartes.editeur(null, { surEnregistrer: c => enregistrerCarte(c, true) });
 
     /* filtres, périodes, liste */
     el.querySelector('#f-filtre').onclick = () => { filtres = !filtres; afficher(el); };
@@ -213,6 +236,11 @@
 .f-ch{display:flex;justify-content:space-between;align-items:center}
 .f-ch b{font-size:1.15rem}
 .f-edit{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:0;background:rgba(20,22,20,.14)}
+.f-carte{min-height:210px;gap:10px}
+.f-id{display:flex;align-items:center;gap:12px;min-width:0}
+.f-id b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-carte-plus{flex:0 0 82%;scroll-snap-align:start;min-height:190px;border-radius:30px;border:2px dashed var(--doux);background:transparent;color:var(--doux);font-weight:600;font-size:1.05rem}
+.f-bdev{margin:14px 4px 6px;font-weight:700}
 .f-solde{font-size:2.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .f-solde small{font-size:1rem;font-weight:700}
 .f-pts{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}

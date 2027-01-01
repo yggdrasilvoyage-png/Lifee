@@ -133,7 +133,7 @@ registerModule({
       ['🌙 Sommeil par nuit', j => moyenne('sommeil', 'minutes', j), enHeures],
       ['💧 Eau par jour', j => moyenne('eau', 'ml', j), litres],
       ['🔥 Calories par jour noté', j => moyenne('repas', 'kcal', j), v => fmtN(Math.round(v))],
-      ['💰 Dépenses', j => totalDe(dans('finances', j).filter(x => x.type === 'depense'), 'montant'), v => fmtN(v) + ' ' + esc(R().devise || 'DA')],
+      ['💰 Dépenses', j => totalDe(dans('finances', j).filter(opPrincipale).filter(x => x.type === 'depense'), 'montant'), v => fmtN(v) + ' ' + esc(R().devise || 'DA')],
       ['🎮 Jeux vidéo', j => totalDe(dans('jeux_temps', j), 'min'), enHeures],
       ['✅ Tâches faites', j => dans('taches', j).filter(t => t.fait).length, v => String(v)]
     ];

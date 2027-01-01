@@ -168,7 +168,7 @@ registerModule({
   id: 'accueil', titre: 'Accueil', ordre: 0,
   afficher(el) {
     const prenom = DB.data.reglages.prenom, dev = esc(DB.data.reglages.devise || 'DA');
-    const ops = DB.liste('finances'), mois = aujourdhui().slice(0, 7);
+    const ops = DB.liste('finances').filter(opPrincipale), mois = aujourdhui().slice(0, 7);
     const somme = (l, type) => l.filter(t => t.type === type).reduce((s, t) => s + t.montant, 0);
     const duMois = ops.filter(t => t.date.startsWith(mois));
     const rev = somme(duMois, 'revenu'), dep = somme(duMois, 'depense'), solde = rev - dep;

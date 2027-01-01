@@ -76,7 +76,7 @@ body:has(.pf) .retour{display:none}
     const dev = esc(DB.data.reglages.devise || 'DA'), auj = aujourdhui(), mois = auj.slice(0, 7);
     const d7 = new Date(); d7.setDate(d7.getDate() - 6); const depuis = ymd(d7);
     const sport = DB.liste('sport').filter(x => x.date >= depuis);
-    const dep = DB.liste('finances').filter(t => t.type === 'depense' && t.date.startsWith(mois)).reduce((s, t) => s + t.montant, 0);
+    const dep = DB.liste('finances').filter(opPrincipale).filter(t => t.type === 'depense' && t.date.startsWith(mois)).reduce((s, t) => s + t.montant, 0);
     const mange = DB.liste('repas').filter(x => x.date === auj).reduce((s, x) => s + (Number(x.kcal) || 0), 0);
     return [['Séances (7 derniers jours)', sport.length], ['Calories brûlées (7 jours)', fmtN(sport.reduce((s, x) => s + (Number(x.kcal) || 0), 0)) + ' kcal'],
       ['Calories mangées aujourd\'hui', fmtN(mange) + ' kcal'], ['Dépenses du mois', fmtN(dep) + ' ' + dev]]
