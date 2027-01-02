@@ -156,11 +156,16 @@ html body nav#nav a[aria-current="page"]{color:#007AFF!important;background:rgba
 body:has(.sm) nav#nav,html[data-theme="sombre"] body nav#nav{background:rgba(30,31,36,.88)!important;border-color:rgba(255,255,255,.12)!important}
 body:has(.sm) nav#nav a,html[data-theme="sombre"] body nav#nav a{color:#c4c6cf!important}
 body:has(.sm) nav#nav a[aria-current="page"],html[data-theme="sombre"] body nav#nav a[aria-current="page"]{color:#5EAEFF!important;background:rgba(94,174,255,.18)!important}
-html:not([data-theme="sombre"]) body:not(:has(.sm)):not(:has(.jx)){background:radial-gradient(90% 50% at 0 0,#c3dafd,transparent),radial-gradient(80% 50% at 100% 30%,#fbd3e6,transparent),radial-gradient(80% 50% at 0 60%,#c9f2e0,transparent),radial-gradient(90% 50% at 100% 100%,#ddd3fd,transparent),#f4f5fb fixed!important}
-html:not([data-theme="sombre"]) body:not(:has(.sm)):not(:has(.jx)):has(.fin) :is(main,.fin){background:transparent!important}
 
 /* Pas de carré bleu au toucher (le contour clavier reste) */
 html{-webkit-tap-highlight-color:transparent}
 nav#nav,nav#nav a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav#nav a:focus:not(:focus-visible){outline:none}
 nav#nav a:active{transform:scale(.94)}
+
+/* Un seul fond, fixé à l'écran : plus de raccord quand on fait défiler */
+html{background:#f4f5fb!important}
+html[data-theme="sombre"]{background:#0b0d17!important}
+html body:not(:has(.sm)):not(:has(.jx)),html[data-theme="sombre"] body:not(:has(.sm)):not(:has(.jx)){background:transparent!important}
+body:not(:has(.sm)):not(:has(.jx))::before{content:"";position:fixed;z-index:-2;pointer-events:none;top:-80px;bottom:-80px;left:0;right:0;background:radial-gradient(90% 45% at 0 0,#c3dafd,transparent),radial-gradient(80% 45% at 100% 30%,#fbd3e6,transparent),radial-gradient(80% 45% at 0 65%,#c9f2e0,transparent),radial-gradient(90% 45% at 100% 100%,#ddd3fd,transparent)}
+html[data-theme="sombre"] body:not(:has(.sm)):not(:has(.jx))::before{background:radial-gradient(90% 45% at 0 0,#1d2a4a,transparent),radial-gradient(80% 45% at 100% 40%,#2c1c38,transparent),radial-gradient(90% 45% at 0 100%,#132c2a,transparent)}
