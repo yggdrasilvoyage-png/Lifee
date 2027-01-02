@@ -1,0 +1,38 @@
+/* 1. plus de trait : la photo se fond dans le fond */
+html body #vue::before{-webkit-mask-image:linear-gradient(#000 35%,transparent 100%)!important;mask-image:linear-gradient(#000 35%,transparent 100%)!important;border:0!important;box-shadow:none!important}
+/* 2. jours façon Calendrier iPhone : pas de capsule, seul le jour choisi est entouré d'un disque */
+html body #vue .rp-jours button,html body #vue .sp-cal button,html body #vue .ta-sem button{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;color:var(--encre)!important}
+html body #vue .rp-jours small,html body #vue .sp-cal small,html body #vue .ta-sem small{color:#8E8E93!important;font-weight:600;font-size:.7rem}
+html body #vue .rp-jours b,html body #vue .sp-cal b,html body #vue .ta-sem b{display:grid;place-items:center;width:36px;height:36px;margin:6px auto 0;border-radius:50%;background:none!important;font-size:1.05rem;font-weight:500}
+html body #vue .rp-jours [aria-pressed=true] b,html body #vue .sp-cal [aria-pressed=true] b,html body #vue .ta-sem [aria-pressed=true] b{background:#007AFF!important;color:#fff!important;font-weight:700}
+/* 3. jauges aux couleurs système iOS, jamais en noir */
+html body .rp-mac>div:nth-child(1) .rp-barre i{background:#34C759!important}
+html body .rp-mac>div:nth-child(2) .rp-barre i{background:#FF9500!important}
+html body .rp-mac>div:nth-child(3) .rp-barre i{background:#AF52DE!important}
+html body .rp-barre{background:rgba(120,120,128,.18)!important}
+/* 4. sélecteur segmenté iOS */
+html body #vue [class*=onglets],html body #vue .sp-tabs,html body #vue [role=tablist],html body #vue div:has(>button[aria-pressed]):not(.rp-jours):not(.sp-cal):not(.ta-sem):not(.sp-graph):not(.rp-puces){background:rgba(120,120,128,.16)!important;border:0!important;box-shadow:none!important;padding:3px!important;border-radius:12px!important}
+html body #vue div:has(>button[aria-pressed]):not(.rp-jours):not(.sp-cal):not(.ta-sem):not(.sp-graph):not(.rp-puces)>button{background:none!important;color:var(--encre)!important;border-radius:9px!important;box-shadow:none!important;border:0!important}
+html body #vue div:has(>button[aria-pressed]):not(.rp-jours):not(.sp-cal):not(.ta-sem):not(.sp-graph):not(.rp-puces)>button[aria-pressed=true]{background:#fff!important;color:#000!important;box-shadow:0 2px 6px #0003!important}
+html[data-theme=sombre] body #vue div:has(>button[aria-pressed]):not(.rp-jours):not(.sp-cal):not(.ta-sem):not(.sp-graph):not(.rp-puces)>button[aria-pressed=true]{background:#636366!important;color:#fff!important}
+/* 5. plus de noir dans les jauges, boutons + et onglet actif */
+html body #jg stop:first-child{stop-color:#007AFF!important}
+html body #jg stop:last-child{stop-color:#34C759!important}
+html[data-theme] body #vue .rp-plus,html body #vue .rp-plus{background:#007AFF!important;color:#fff!important}
+html body nav a[aria-current="page"] .ico{background:#007AFF!important;color:#fff!important}
+/* 6. lisibilité en clair : un fond blanc dépoli autour des textes posés sur une photo ou un fond coloré */
+html:not([data-theme=sombre]) body #vue .rp-jours{background:rgba(255,255,255,.92);border-radius:18px;padding:10px 4px;box-shadow:0 4px 14px #0001}
+html:not([data-theme=sombre]) body #vue .rp-jours small{color:#3A3A3C!important;font-weight:700}
+html:not([data-theme=sombre]) body #vue[data-page=repas] .date{display:inline-block;background:rgba(255,255,255,.9);color:#1C1C1E!important;text-shadow:none!important;border-radius:99px;padding:4px 12px;font-weight:600}
+html:not([data-theme=sombre]) body #vue[data-page=repas] :is(h1,.retour){color:#000!important;text-shadow:0 0 12px #fff,0 0 6px #fff}
+html:not([data-theme=sombre]) body #vue[data-page=jeux] h2{display:table;background:rgba(255,255,255,.92);color:#1C1C1E!important;text-shadow:none!important;border-radius:99px;padding:8px 16px;box-shadow:0 4px 14px #0001}
+html:not([data-theme=sombre]) body #vue[data-page=jeux] h2+p{background:rgba(255,255,255,.85);color:#3A3A3C!important;border-radius:14px;padding:10px 14px}
+/* Tâches : flèches et anneau lisibles en sombre */
+html body #vue .ta-sem{background:none!important;border:0!important;box-shadow:none!important}
+html[data-theme=sombre] body #vue .ta-mois button{background:#3A3A3C!important;color:#fff!important}
+html[data-theme=sombre] body #vue .ta-rond{background:conic-gradient(#30D158 var(--p),#3A3A3C 0)!important}
+html[data-theme=sombre] body #vue .ta-rond b{background:#1C1C1E!important;color:#fff!important}
+/* Défis : jauge de niveau jamais noire */
+html body #vue .df progress{-webkit-appearance:none!important;appearance:none!important;height:8px;border:0;border-radius:99px;overflow:hidden;background:rgba(120,120,128,.18)}
+html body #vue .df progress::-webkit-progress-bar{background:rgba(120,120,128,.18)}
+html body #vue .df progress::-webkit-progress-value{background:#34C759;border-radius:99px}
