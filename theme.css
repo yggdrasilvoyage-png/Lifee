@@ -145,3 +145,22 @@ html[data-theme="sombre"] body .pas-ligne span{background:#2a2e3b}
 
 /* Messages en bas de l’écran : texte foncé sur fond blanc */
 html[data-theme="sombre"] body #toast{color:#10140a}
+
+/* ===== Finition iOS 27 : même design, barre lisible, fonds harmonisés ===== */
+html body main{padding-bottom:132px}
+html body nav#nav{padding:6px;border-radius:38px;background:rgba(255,255,255,.86)!important;border:1px solid #fff;-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:0 14px 34px -14px rgba(20,30,60,.35),inset 0 1px 1px #fff}
+html body nav#nav a{color:#4a4f5c!important;border-radius:30px;padding:5px 0;box-shadow:none}
+html body nav#nav a span:not(.ico){position:static;width:auto;height:auto;clip:auto;overflow:visible;font-size:10.5px;font-weight:600;line-height:1.2}
+html body nav#nav a .ico,html body nav#nav a[aria-current="page"] .ico{width:30px;height:28px;background:none!important;box-shadow:none;color:inherit!important}
+html body nav#nav a[aria-current="page"]{color:#007AFF!important;background:rgba(0,122,255,.13)!important}
+body:has(.sm) nav#nav,html[data-theme="sombre"] body nav#nav{background:rgba(30,31,36,.88)!important;border-color:rgba(255,255,255,.12)!important}
+body:has(.sm) nav#nav a,html[data-theme="sombre"] body nav#nav a{color:#c4c6cf!important}
+body:has(.sm) nav#nav a[aria-current="page"],html[data-theme="sombre"] body nav#nav a[aria-current="page"]{color:#5EAEFF!important;background:rgba(94,174,255,.18)!important}
+html:not([data-theme="sombre"]) body:not(:has(.sm)):not(:has(.jx)){background:radial-gradient(90% 50% at 0 0,#c3dafd,transparent),radial-gradient(80% 50% at 100% 30%,#fbd3e6,transparent),radial-gradient(80% 50% at 0 60%,#c9f2e0,transparent),radial-gradient(90% 50% at 100% 100%,#ddd3fd,transparent),#f4f5fb fixed!important}
+html:not([data-theme="sombre"]) body:not(:has(.sm)):not(:has(.jx)):has(.fin) :is(main,.fin){background:transparent!important}
+
+/* Pas de carré bleu au toucher (le contour clavier reste) */
+html{-webkit-tap-highlight-color:transparent}
+nav#nav,nav#nav a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+nav#nav a:focus:not(:focus-visible){outline:none}
+nav#nav a:active{transform:scale(.94)}
